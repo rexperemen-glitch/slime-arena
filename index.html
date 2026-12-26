@@ -192,7 +192,7 @@ dd{margin:0;height:9px;background:#000;position:relative}dd i,dd u{position:abso
 <div id="fps" hidden></div>
 <div id="set" role="dialog" aria-modal="true" aria-label="הגדרות" hidden><div><header><h2>הגדרות</h2><button id="setx">סיום</button></header><nav id="setn"></nav><div id="setc"></div></div></div>
 <script src="hero.js"></script>
-<script src="diver.js"></script>
+<script src="diver.js"></script><script src="cyber.js"></script>
 <script src="monsters.js"></script>
 <script src="arms.js"></script>
 <script src="map.js"></script>
@@ -288,7 +288,7 @@ const KINDS={
  king:{r:92,hp:1900,v:80,col:'#2fc93c',skin:'#0f3d14',eye:'#a6ff5a',dark:'#0b2a0e',pts:500}};
 
 /* ---------- state ---------- */
-let save={fp:false,best:0,max:1,w:0,mute:false,top:false,coins:0,owned:[0,1],equip:[0,1],lv:{},skins:['base','deep'],skin:{},next:0,pow:null,goo:'lime',goos:['lime'],xp:0,day:{},gift:'',streak:0,mode:'kill',hero:'diver',heroes:['base','diver'],glow:'teal',trail:'',trails:[],title:'',titles:[],bp:null},yaw=-Math.PI/2,pitch=.08,zoom=1;
+let save={fp:false,best:0,max:1,w:0,mute:false,top:false,coins:0,owned:[0,1],equip:[0,1],lv:{},skins:['base','deep'],skin:{},next:0,pow:null,goo:'lime',goos:['lime'],xp:0,day:{},gift:'',streak:0,mode:'kill',hero:window.CYBER?'cyber':'diver',heroes:['cyber','base','diver'],glow:'teal',trail:'',trails:[],title:'',titles:[],bp:null},yaw=-Math.PI/2,pitch=.08,zoom=1;
 try{Object.assign(save,JSON.parse(localStorage.getItem('slimeArena')||'{}'))}catch(e){}
 const KEYS={fwd:['KeyW','קדימה'],back:['KeyS','אחורה'],left:['KeyA','שמאלה'],right:['KeyD','ימינה'],jump:['Space','קפיצה'],run:['ShiftLeft','ריצה'],slide:['KeyC','גלישה'],g1:['Digit1','נשק ראשון'],g2:['Digit2','נשק שני'],g3:['Digit3','נשק שלישי'],eyes:['KeyH','גוף ראשון או שלישי'],top:['KeyV','מבט מלמעלה'],dance:['KeyB','גלגל ריקודים'],pause:['KeyP','השהיה'],mute:['KeyM','השתקה']};
 const DEF={fov:62,sensX:1,sensY:1,sensZ:1,sensT:1,invY:false,zoomT:false,autoRun:false,autoClimb:true,assist:matchMedia('(pointer:coarse)').matches,dist:1,side:1,shake:1,bob:true,style:'cross',col:'#ffffff',size:8,gap:5,thick:2.4,dot:true,dyn:true,q:'auto',shadow:true,drops:1,bright:1,fps:false,vol:1,fx:1,music:1,level:'normal',map:1,nums:true,bars:true,keys:{}};
@@ -853,7 +853,13 @@ const heroKit=window.HERO&&(()=>{
  return{J:JOINTS,dy:0,rest:[[-.73,-.03,.68],[.8,-.03,.6]],palm:[[-.055,-.008,.032],[.055,-.008,.03]],g,m:new V.MeshStandardMaterial({map:tx(D.color,1),roughnessMap:mr,metalnessMap:mr,normalMap:tx(D.normal),emissiveMap:tx(D.glow,1),emissive:new V.Color(1.6,1.6,1.6),normalScale:new V.Vector2(1.5,-1.5),roughness:1.45,color:lin('#c6ccce'),skinning:true,envMapIntensity:.7})}})();
 const makeHero=()=>heroKit?makeSoldier():makeRobot();
 if(!window.DIVER)SKINS.shift();
-const OUTFITS=[...(window.DIVER?[{id:'diver',name:'צוללן המעמקים',kit:1}]:[]),{id:'base',name:'החייל'},
+/* cyber.js: the cyber soldier. The file came with its own skeleton; its arms hang down at rest, so the palms face the thighs (pn) */
+const cyberKit=window.CYBER&&(()=>{const D=window.CYBER,g=geoOf(D);g.setAttribute('wt',new V.BufferAttribute(raw(D.wt,Uint8Array),4,true));const mr=tx(D.rough),m=new V.MeshStandardMaterial({map:tx(D.color,1),normalMap:tx(D.normal),roughnessMap:mr,metalnessMap:mr,roughness:1,metalness:.85,normalScale:new V.Vector2(1.2,-1.2),color:new V.Color(1.45,1.47,1.52),skinning:true,envMapIntensity:1.05,emissive:'#ffffff'});
+ m.onBeforeCompile=q=>{Object.assign(q.uniforms,{tm:gooTime,...glowU});q.vertexShader='attribute vec4 wt;varying vec3 vG;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvG=wt.xyz;');
+  q.fragmentShader='uniform vec3 gw;uniform float tm;varying vec3 vG;\n'+q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat gG=clamp(vG.x+vG.y+vG.z,0.,1.);diffuseColor.rgb*=1.-gG;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance=(gw*vG.x*1.1+vec3(1.,.3,.04)*vG.y*1.05+(gw*.35+vec3(.02,.1,.55))*vG.z*1.2)*(.92+.12*sin(tm*2.));')};m.customProgramCacheKey=()=>'cyber';
+ return{g,m,dy:-.012,rest:[[-.42,-.78,.47],[.2,-.96,.2]],pn:[[1,-.25,.45],[-1,-.2,.1]],palm:[[-.02,-.044,.026],[.012,-.052,.012]],
+  J:[[0,.54,0,-1],[0,.65,-.002,0],[-.11,.782,-.002,1],[-.162,.651,-.012,2],[.11,.782,-.002,1],[.162,.651,-.012,4],[-.054,.521,0,0],[-.098,.294,.006,6],[-.127,.073,-.006,7],[.054,.521,0,0],[.098,.294,.006,9],[.127,.073,-.006,10],[-.186,.532,.046,3],[.19,.523,.015,5]]}})();
+const OUTFITS=[...(window.CYBER?[{id:'cyber',name:'חייל הסייבר',kit:1}]:[]),...(window.DIVER?[{id:'diver',name:'צוללן המעמקים',kit:1}]:[]),{id:'base',name:'החייל'},
  {id:'sand',name:'צייד המדבר',c:['#8f7347','#dcc394','#5d452c'],g:'#ffb340'},
  {id:'snow',name:'צלף הקרח',c:['#93aabb','#ffffff','#6d8799'],g:'#5fd8ff'},
  {id:'slimy',name:'איש הסליים',c:['#4f9a12','#a6f01e','#2c5f08'],g:'#e4ff7a',rim:'#a6f01e',flow:'#c8ff3a',acc:'goo'},
@@ -873,7 +879,7 @@ function accessory(kind){ // hung on the chest bone; units are the hero's, 72 ta
  if(kind==='crown')crown(70.6,6);
  if(kind==='royal'){crown(70.6,6);for(const s of[-1,1])for(let i=0;i<5;i++){const a=.25+i*.3,l=30-i*3.6,o=add(g,new V.ConeGeometry(2.6,l,4),mat(i%2?'#ffc83a':'#8a35d8',.25,.4,.25),s*(8+Math.cos(a)*l*.5),Y(48+Math.sin(a)*l*.5),-9-i*.5);o.scale.z=.3;o.rotation.z=s*(a-Math.PI/2)}}
  return g}
-function dressUp(h,id){if(!h.bones||h.worn===id)return;h.worn=id;const dv=id==='diver'&&diverKit;h.wear(dv||heroKit);h.skinMesh.material=dv?dv.m:wearMat(id);if(h.acc){h.bones[1].remove(h.acc);h.acc=null}const o=OUTFITS.find(o=>o.id===id);if(o&&o.acc&&!h.bare){h.acc=accessory(o.acc);h.acc.scale.setScalar(1/72);h.bones[1].add(h.acc)}}
+function dressUp(h,id){if(!h.bones||h.worn===id)return;h.worn=id;const dv=id==='diver'?diverKit:id==='cyber'?cyberKit:null;h.wear(dv||heroKit);h.skinMesh.material=dv?dv.m:wearMat(id);if(h.acc){h.bones[1].remove(h.acc);h.acc=null}const o=OUTFITS.find(o=>o.id===id);if(o&&o.acc&&!h.bare){h.acc=accessory(o.acc);h.acc.scale.setScalar(1/72);h.bones[1].add(h.acc)}}
 const dressAll=()=>{arms.bare=true;for(const h of[hero,twin,arms])dressUp(h,save.hero)};
 const HS=72;
 /* Dances: f(beat) returns where the body goes. p hips offset, pr hips turn, c chest turn, hr/hl right and left wrist, fr/fl ankles (hero is 1 unit tall, faces +z, right side is -x) */
@@ -909,7 +915,7 @@ function makeSoldier(){
  h.twist=.5;h.bones=bones;h.juice=new V.Object3D();
  const v=()=>new V.Vector3(),a=v(),b=v(),c=v(),d=v(),q=new V.Quaternion(),chestInv=new V.Quaternion(),wq=new V.Quaternion(),tilt=new V.Quaternion(),qa=new V.Quaternion(),qb=new V.Quaternion(),qc=new V.Quaternion(),pole=v();
  const basis=(f,n)=>{const F=v().set(...f).normalize(),N=v().set(...n);N.addScaledVector(F,-N.dot(F)).normalize();return new V.Quaternion().setFromRotationMatrix(new V.Matrix4().makeBasis(F,N,v().crossVectors(F,N)))};
- const grab=(rf,f,n)=>basis(f,n).multiply(basis(rf,[0,-1,0]).invert()),HR=new V.Quaternion(),HL=new V.Quaternion(),HRT=new V.Quaternion(),HCR=new V.Quaternion(),HCL=new V.Quaternion();let pR,pL;
+ const grab=(rf,f,n)=>basis(f,n).multiply(basis(rf,(h.kit.pn||[[0,-1,0],[0,-1,0]])[rf===h.kit.rest[0]?0:1]).invert()),HR=new V.Quaternion(),HL=new V.Quaternion(),HRT=new V.Quaternion(),HCR=new V.Quaternion(),HCL=new V.Quaternion();let pR,pL;
  const grips=()=>{const[RS,LS]=h.kit.rest;[pR,pL]=h.kit.palm;HR.copy(grab(RS,[.3,-.12,.95],[.95,-.1,-.3]));HL.copy(grab(LS,[-.72,.25,.62],[.1,1,-.1]));HRT.copy(grab(RS,[.5,.35,.8],[.9,.1,-.5]));HCR.copy(grab(RS,[.1,.35,1],[0,-1,.3]));HCL.copy(grab(LS,[-.1,.35,1],[0,-1,.3]))};grips(); // back hand, front hand, and the bazooka's back hand
  // two-bone reach to the wrist, solved in the chest's own space; the palm centre lands on the target
  const reach=(up,lo,wr,target,Q,palm,px,py,pz)=>{const U=bones[up],L=bones[lo],w=bones[wr],s=U.position,l1=L.position.length(),l2=w.position.length();wq.copy(chestInv).multiply(Q);a.copy(target).sub(d.set(...palm).applyQuaternion(wq)).sub(s);const r=clamp(a.length(),.06,(l1+l2)*.985);a.normalize();const co=clamp((l1*l1+r*r-l2*l2)/(2*l1*r),-1,1),si=Math.sqrt(1-co*co);pole.set(px,py,pz);pole.addScaledVector(a,-pole.dot(a)).normalize();b.copy(a).multiplyScalar(co*l1).addScaledVector(pole,si*l1);
@@ -1391,11 +1397,11 @@ function drawPass(scroll){
  $('pch').innerHTML='<h3>אתגרי העונה</h3>'+CHAL.map((c,i)=>{const d=b.done.includes(i),q=Math.min(c[2],b.n[c[0]]||0);return`<div class="${d?'ok':''}"><span>${c[1]}</span><b>${d?'הושלם':q+'/'+c[2]}</b><small><bdi dir="ltr">${c[3]} XP</bdi></small></div>`}).join('')}
 function drawLocker(){
  const card=(k,v,p,n,own,why)=>`<button class="lk" data-on="${k}|${v}" aria-pressed="${isOn(k,v)}" ${own?'':'disabled'}>${p}<span>${n}</span>${own?'':`<small>${why}</small>`}</button>`,where=(k,v)=>{for(const[row,l]of[[FREE,'חינם'],[PAID,'זהב']])for(const i in row)if(row[i][0]===k&&row[i][1]===v)return`דרגה ${i}, ${l}`;return''};
- $('locker').innerHTML='<h2>ארון</h2><h3>דמות</h3><div class="lg big">'+OUTFITS.map(o=>card('hero',o.id,`<img src="${heroPic(o.id)}" alt="">`,o.name,save.heroes.includes(o.id),where('hero',o.id))).join('')+'</div>'+(diverKit?`<h3>צבע הזוהר של הצוללן והרובים</h3><div id="glows">${GLOWS.map(([k,n,c])=>`<button data-glow="${k}" class="${c?'':'rain'}" style="--k:${c}" title="${n}" aria-label="${n}" aria-pressed="${save.glow===k}"></button>`).join('')}</div>`:'')+'<h3>שובל ריצה</h3><div class="lg">'+TRAILS.map(o=>card('trail',o.id,dots(o.c),o.name,save.trails.includes(o.id),where('trail',o.id))).join('')+'</div><h3>תואר</h3><div class="lg">'+[FREE,PAID].flatMap(r=>Object.values(r)).filter(r=>r[0]==='title').map(r=>card('title',r[1],'',r[1],save.titles.includes(r[1]),where(...r))).join('')+'</div>'}
+ $('locker').innerHTML='<h2>ארון</h2><h3>דמות</h3><div class="lg big">'+OUTFITS.map(o=>card('hero',o.id,`<img src="${heroPic(o.id)}" alt="">`,o.name,save.heroes.includes(o.id),where('hero',o.id))).join('')+'</div>'+(diverKit?`<h3>צבע הזוהר של הסייבר, הצוללן והרובים</h3><div id="glows">${GLOWS.map(([k,n,c])=>`<button data-glow="${k}" class="${c?'':'rain'}" style="--k:${c}" title="${n}" aria-label="${n}" aria-pressed="${save.glow===k}"></button>`).join('')}</div>`:'')+'<h3>שובל ריצה</h3><div class="lg">'+TRAILS.map(o=>card('trail',o.id,dots(o.c),o.name,save.trails.includes(o.id),where('trail',o.id))).join('')+'</div><h3>תואר</h3><div class="lg">'+[FREE,PAID].flatMap(r=>Object.values(r)).filter(r=>r[0]==='title').map(r=>card('title',r[1],'',r[1],save.titles.includes(r[1]),where(...r))).join('')+'</div>'}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||state!=='lobby')return;const d=b.dataset;
  if(d.p){sel=d.p;gooTry=null;drawPass();snd('hit')}
  if(d.on){const i=d.on.indexOf('|');putOn(d.on.slice(0,i),d.on.slice(i+1));drawLobby()}
- if(d.glow){save.glow=d.glow;setGlow();for(const k in iconCache)if(k.endsWith('deep'))delete iconCache[k];delete heroPics.diver;store();snd('get');const y=$('locker').scrollTop;drawLobby();$('locker').scrollTop=y}
+ if(d.glow){save.glow=d.glow;setGlow();for(const k in iconCache)if(k.endsWith('deep'))delete iconCache[k];delete heroPics.diver;delete heroPics.cyber;store();snd('get');const y=$('locker').scrollTop;drawLobby();$('locker').scrollTop=y}
  if(b.id==='ptake'){take(sel);store();snd('win');drawLobby()}
  if(b.id==='pall'){for(const k of allTakes())take(k);store();snd('win');drawLobby()}
  if(b.id==='pgold'&&!save.bp.gold&&save.coins>=GOLD){save.coins-=GOLD;save.bp.gold=true;store();snd('win');drawLobby()}
@@ -1479,7 +1485,7 @@ function warm(){try{
  arms.hold(wep,skinFor(wep));arms.pose({});gl.render(handS,handC);setLite(!LITE);gl.render(scene,eye);setLite(!LITE);tuneUp();scene.remove(g);gooM.count=gm;eggM.count=em;for(const[k,o]of made)if(o.bn){o.traverse(m=>{if(m!==o.mesh)m.frustumCulled=true});(spare[k]??=[]).push(o)}
 }catch(e){console.warn('warm',e)}}
 function boot(d){
- if(d&&d.coins!=null)Object.assign(save,d);readS();if(SOFT)gear=5;else if(save.gear)gear=clamp(save.gear[0]-(save.gear[1]===dayKey(new Date())?0:1),0,GEARS.length-1);applyS();if(window.DIVER){if(!save.skins.includes('deep'))save.skins.unshift('deep');if(!save.heroes||!save.heroes.includes('diver')){save.heroes=['diver',...save.heroes||['base']];save.hero='diver';for(const i in save.skin)if(save.skin[i]==='base')delete save.skin[i]}}else if(save.hero==='diver')save.hero='base';setGlow();save.bp={xp:0,gold:false,got:[],n:{},done:[],v:save.bp?0:2,...save.bp};if(save.bp.v!==2){const n=Math.min(TIERS,1+Math.floor(save.bp.xp/250));save.bp.xp=cum(n)+Math.round(save.bp.xp%250/250*need(n));save.bp.v=2} // tiers already reached stay reached
+ if(d&&d.coins!=null)Object.assign(save,d);readS();if(SOFT)gear=5;else if(save.gear)gear=clamp(save.gear[0]-(save.gear[1]===dayKey(new Date())?0:1),0,GEARS.length-1);applyS();if(window.DIVER){if(!save.skins.includes('deep'))save.skins.unshift('deep');if(!save.heroes||!save.heroes.includes('diver')){save.heroes=['diver',...save.heroes||['base']];save.hero='diver';for(const i in save.skin)if(save.skin[i]==='base')delete save.skin[i]}}else if(save.hero==='diver')save.hero='base';if(window.CYBER){if(!save.heroes.includes('cyber')){save.heroes=['cyber',...save.heroes];save.hero='cyber'}}else if(save.hero==='cyber')save.hero='base';setGlow();save.bp={xp:0,gold:false,got:[],n:{},done:[],v:save.bp?0:2,...save.bp};if(save.bp.v!==2){const n=Math.min(TIERS,1+Math.floor(save.bp.xp/250));save.bp.xp=cum(n)+Math.round(save.bp.xp%250/250*need(n));save.bp.v=2} // tiers already reached stay reached
  for(const k of['heroes','trails','titles'])save[k]??=[];save.next=clamp(save.next||save.max,1,save.max);size();drawMute();wep=save.equip.includes(save.w)?save.w:save.equip[0];Promise.race([Promise.all(heroImgs),new Promise(r=>setTimeout(r,6000))]).then(()=>{powIcons=makePowIcons();makeDanceIcons();dressAll();size();warm();show();requestAnimationFrame(loop)})}
 window.claude?.hot?.snapshot?.(()=>save);
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
