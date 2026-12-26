@@ -76,7 +76,7 @@ h3{font-size:16px;font-weight:700;margin:14px 0 6px}
 #lobby header .coin{margin-inline-start:auto;font-size:20px}
 #ready{position:absolute;bottom:24px;left:24px;width:min(380px,calc(100% - 32px));background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
 #pick{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;gap:8px}
-#mode{margin-bottom:12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}#mode button{font-size:15px;padding:0 2px;min-height:42px}#mode button:first-child{grid-column:span 2}#pick b{display:block;font-size:20px;font-weight:900;line-height:1.15}#pick small,#ready>p{font-size:14px;color:var(--soft)}
+#maps{margin-bottom:12px;display:grid;grid-template-columns:1fr 1fr;gap:4px}#maps button{font-size:15px;padding:0 4px;min-height:40px}#mode{margin-bottom:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}#mode button{font-size:15px;padding:0 2px;min-height:42px}#mode button:first-child{grid-column:span 2}#pick b{display:block;font-size:20px;font-weight:900;line-height:1.15}#pick small,#ready>p{font-size:14px;color:var(--soft)}
 #pick button{font-size:24px;font-weight:900;padding:0;line-height:1}
 #load{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 #load button{padding:4px;font-size:13px;font-weight:700;line-height:1.1}#load img{display:block;width:100%;height:42px;object-fit:contain}
@@ -171,7 +171,7 @@ dd{margin:0;height:9px;background:#000;position:relative}dd i,dd u{position:abso
 </style>
 </head>
 <body>
-<div id="wait" style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#0b1218;color:#d8ece6;font:700 22px Rubik,sans-serif" dir="rtl">טוענים את מפעל רעל…</div>
+<div id="wait" style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#0b1218;color:#d8ece6;font:700 22px Rubik,sans-serif" dir="rtl">טוענים את המפה…</div>
 <canvas id="gl"></canvas>
 <canvas id="c" aria-label="זירת המשחק"></canvas>
 <div id="hud" hidden>
@@ -195,6 +195,7 @@ dd{margin:0;height:9px;background:#000;position:relative}dd i,dd u{position:abso
   <header><b>זירת הסליים</b><nav id="tabs"><button class="tab" data-t="ready">לובי</button><button class="tab" data-t="pass" id="passb">באטל פאס</button><button class="tab" data-t="locker">ארון</button><button class="tab" data-t="shop">חנות</button><button class="tab" id="dayb">משימות</button><button class="tab" id="setb">הגדרות</button></nav><div id="rank"><b></b><i><u></u></i></div><span class="coin" id="coins"></span></header>
   <section id="ready">
     <div id="mode" class="seg" role="group" aria-label="מצב משחק"><button data-mode="kill">חיסול</button><button data-mode="duel">דו־קרב</button><button data-mode="aim">אימון</button><button data-mode="flag">דגלים</button><button data-mode="zone">כיבוש</button><button data-mode="live">הישרדות</button><button data-mode="core">הגנה</button><button data-mode="roof">גגות</button><button data-mode="boss">בוסים</button></div>
+    <div id="maps" class="seg" role="group" aria-label="מפה"><button data-map="temple">מקדש הסליים</button><button data-map="factory">מפעל רעל</button></div>
     <div id="pick"><button id="prev" aria-label="השלב הקודם">›</button><div><b id="lname"></b><small id="ltip"></small></div><button id="next" aria-label="השלב הבא">‹</button></div>
     <div id="load"></div>
     <div id="mypow" hidden></div>
@@ -218,7 +219,7 @@ dd{margin:0;height:9px;background:#000;position:relative}dd i,dd u{position:abso
 <script src="diver.js"></script><script src="cyber.js"></script><script src="knight.js"></script>
 <script src="monsters.js"></script>
 <script src="arms.js"></script>
-<script src="factory.js"></script>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -274,14 +275,24 @@ const POWERS=[
  {id:'triple',name:'ירי משולש',desc:'כל ירייה יוצאת לשלושה כיוונים',c:'#b27bff',d:'#5121a8'},
  {id:'rain',name:'גשם מטאורים',desc:'כדורי סליים ענקיים נופלים מהשמיים על המפלצות',c:'#ff5fd0',d:'#6a1f9c'}];
 const has=id=>up.pow===id;
-/* Every level is played in the slime factory (factory.js, 243 by 243 metres, 40 units a metre). An arena is a time of day, a kind of slime, a place to start and one trick */
+/* The first map is the slime factory (factory.js, 243 by 243 metres, 40 units a metre). An arena is a map, its light and a place to start */
 const ARENAS=[
- {name:'מפעל רעל',tip:'לילה במפעל. אפשר לרדת למנהרות ולטפס לגגות.',at:[5320,7560],yaw:-1.75,a:'#0d1a2a',b:'#35566a',f2:'#4c5c66',fog:[2600,9500],sun:.62,sunC:'#bcd6ff',hemi:.36,amb:1,lamp:'#ffffff',lk:1.25,tint:'#ffffff',goo:'#35f0a8'},
- {name:'מפעל רעל, חצר המכולות',tip:'המסועים סוחבים אותך, אז תנצל אותם.',at:[7000,6300],yaw:-2.2,a:'#4a2a4e',b:'#f09a56',f2:'#7a6450',fog:[2400,9000],sun:1.7,sunC:'#ffb070',hemi:.5,amb:1.2,lamp:'#ffd9a0',lk:.8,tint:'#ffeedd',goo:'#c8f01e'},
- {name:'מפעל רעל, קיפאון',tip:'הרצפה מחליקה. לוקח זמן לעצור.',at:[2950,3650],yaw:.6,a:'#5d8db8',b:'#cfe2ee',f2:'#8fb2c4',fog:[1700,7000],sun:1.0,sunC:'#ffffff',hemi:.7,amb:1.5,lamp:'#dff2ff',lk:.6,tint:'#e8f3ff',goo:'#4fd2ff',snow:1,ice:1},
- {name:'מפעל רעל, לבה',tip:'הלבה שורפת. קופצים מעליה!',at:[4300,2250],yaw:1.4,a:'#1d0608',b:'#8e2c12',f2:'#6a3a30',fog:[2000,8000],sun:.95,sunC:'#ff9a66',hemi:.42,amb:1,lamp:'#ffb27a',lk:1.2,tint:'#ffe2d4',goo:'#ff5a14',lava:6},
- {name:'מפעל רעל, חלל',tip:'נכנסים לשער אחד ויוצאים מהשני.',at:[7900,2500],yaw:2.4,a:'#04040f',b:'#2a2468',f2:'#4a4f8c',fog:[2800,9500],sun:.75,sunC:'#c4b8ff',hemi:.36,amb:1,lamp:'#d8ccff',lk:1.25,tint:'#eae6ff',goo:'#c04dff',stars:1,gates:4},
- {name:'מפעל רעל, המבצר של המלך',tip:'קופצים מעל המוטות המסתובבים, ונזהרים מהמלך.',at:[3300,6500],yaw:-.7,a:'#160a26',b:'#7a3a72',f2:'#7a6a86',fog:[2400,9000],sun:.9,sunC:'#ffc8e6',hemi:.42,amb:1.05,lamp:'#ffe0b0',lk:1.2,tint:'#fff0ea',goo:'#ffb21e',arms:2}];
+ {name:'מפעל רעל',tip:'אפשר לרדת למנהרות ולטפס לגגות.',at:[5320,7560],yaw:-1.75,a:'#0d1a2a',b:'#35566a',f2:'#4c5c66',fog:[5000,26000],sun:.7,sunC:'#d4e2ff',hemi:.42,amb:1,lk:1.25},
+ {name:'מפעל רעל',tip:'אפשר לרדת למנהרות ולטפס לגגות.',at:[7000,6300],yaw:-2.2,a:'#0d1a2a',b:'#35566a',f2:'#4c5c66',fog:[5000,26000],sun:.7,sunC:'#d4e2ff',hemi:.42,amb:1,lk:1.25},
+ {name:'מפעל רעל',tip:'אפשר לרדת למנהרות ולטפס לגגות.',at:[2950,3650],yaw:0.6,a:'#0d1a2a',b:'#35566a',f2:'#4c5c66',fog:[5000,26000],sun:.7,sunC:'#d4e2ff',hemi:.42,amb:1,lk:1.25},
+ {name:'מפעל רעל',tip:'אפשר לרדת למנהרות ולטפס לגגות.',at:[4300,2250],yaw:1.4,a:'#0d1a2a',b:'#35566a',f2:'#4c5c66',fog:[5000,26000],sun:.7,sunC:'#d4e2ff',hemi:.42,amb:1,lk:1.25},
+ {name:'מפעל רעל',tip:'אפשר לרדת למנהרות ולטפס לגגות.',at:[7900,2500],yaw:2.4,a:'#0d1a2a',b:'#35566a',f2:'#4c5c66',fog:[5000,26000],sun:.7,sunC:'#d4e2ff',hemi:.42,amb:1,lk:1.25},
+ {name:'מפעל רעל',tip:'אפשר לרדת למנהרות ולטפס לגגות.',at:[3300,6500],yaw:-0.7,a:'#0d1a2a',b:'#35566a',f2:'#4c5c66',fog:[5000,26000],sun:.7,sunC:'#d4e2ff',hemi:.42,amb:1,lk:1.25}];
+/* The second map (temple.js): a stepped pyramid, a slime river, a colosseum and a village */
+const TEMPLE=[
+ {name:'מקדש הסליים',tip:'אפשר לטפס על הפירמידה וגם להיכנס לתוכה.',at:[4860,8250],yaw:-1.57,a:'#4d93c6',b:'#e6d6b4',f2:'#8a7a55',fog:[9000,60000],sun:1.95,sunC:'#ffdcaa',hemi:.95,amb:.3,lk:1},
+ {name:'מקדש הסליים',tip:'אפשר לטפס על הפירמידה וגם להיכנס לתוכה.',at:[7260,3500],yaw:2.6,a:'#4d93c6',b:'#e6d6b4',f2:'#8a7a55',fog:[9000,60000],sun:1.95,sunC:'#ffdcaa',hemi:.95,amb:.3,lk:1},
+ {name:'מקדש הסליים',tip:'אפשר לטפס על הפירמידה וגם להיכנס לתוכה.',at:[1740,3260],yaw:0.5,a:'#4d93c6',b:'#e6d6b4',f2:'#8a7a55',fog:[9000,60000],sun:1.95,sunC:'#ffdcaa',hemi:.95,amb:.3,lk:1},
+ {name:'מקדש הסליים',tip:'אפשר לטפס על הפירמידה וגם להיכנס לתוכה.',at:[2600,8000],yaw:-1,a:'#4d93c6',b:'#e6d6b4',f2:'#8a7a55',fog:[9000,60000],sun:1.95,sunC:'#ffdcaa',hemi:.95,amb:.3,lk:1},
+ {name:'מקדש הסליים',tip:'אפשר לטפס על הפירמידה וגם להיכנס לתוכה.',at:[7700,7900],yaw:-2.2,a:'#4d93c6',b:'#e6d6b4',f2:'#8a7a55',fog:[9000,60000],sun:1.95,sunC:'#ffdcaa',hemi:.95,amb:.3,lk:1},
+ {name:'מקדש הסליים',tip:'אפשר לטפס על הפירמידה וגם להיכנס לתוכה.',at:[4860,2300],yaw:1.57,a:'#4d93c6',b:'#e6d6b4',f2:'#8a7a55',fog:[9000,60000],sun:1.95,sunC:'#ffdcaa',hemi:.95,amb:.3,lk:1}];
+const MAPS={temple:{file:'temple.js',key:'TEMPLE',list:TEMPLE,deep:36,flat:16},factory:{file:'factory.js',key:'FACTORY',list:ARENAS,deep:7,flat:1}},mapId=()=>MAPS[save.map]?save.map:'temple',arenaOf=L=>MAPS[mapId()].list[(L-1)%6];
+let mapPic=null,mapNow=null; // the entry of MAPS whose floors, walls and picture are in use
 for(const w of WEAPONS)w.price=Math.round(w.price*(1.6+w.price/450)/50)*50; // the strong guns are the real goals
 const EARN=.4; // share of the old coin income
 const KINDS={
@@ -293,7 +304,7 @@ const KINDS={
  king:{r:92,hp:1900,v:80,col:'#2fc93c',skin:'#0f3d14',eye:'#a6ff5a',dark:'#0b2a0e',pts:500}};
 
 /* ---------- state ---------- */
-let save={fp:false,best:0,max:1,w:0,mute:false,top:false,coins:0,owned:[0,1],equip:[0,1],lv:{},skins:['base','deep'],skin:{},next:0,pow:null,goo:'lime',goos:['lime'],xp:0,day:{},gift:'',streak:0,mode:'kill',hero:window.KNIGHT?'knight':window.CYBER?'cyber':'diver',heroes:['knight','cyber','base','diver'],glow:'teal',trail:'',trails:[],title:'',titles:[],pet:'',pets:[],boom:'',booms:[],bp:null},yaw=-Math.PI/2,pitch=.08,zoom=1;
+let save={fp:false,best:0,max:1,w:0,mute:false,top:false,coins:0,owned:[0,1],equip:[0,1],lv:{},skins:['base','deep'],skin:{},next:0,pow:null,goo:'lime',goos:['lime'],xp:0,day:{},gift:'',streak:0,mode:'kill',map:'temple',hero:window.KNIGHT?'knight':window.CYBER?'cyber':'diver',heroes:['knight','cyber','base','diver'],glow:'teal',trail:'',trails:[],title:'',titles:[],pet:'',pets:[],boom:'',booms:[],bp:null},yaw=-Math.PI/2,pitch=.08,zoom=1;
 try{Object.assign(save,JSON.parse(localStorage.getItem('slimeArena')||'{}'))}catch(e){}
 const KEYS={fwd:['KeyW','קדימה'],back:['KeyS','אחורה'],left:['KeyA','שמאלה'],right:['KeyD','ימינה'],jump:['Space','קפיצה'],run:['ShiftLeft','ריצה'],slide:['KeyC','גלישה'],g1:['Digit1','נשק ראשון'],g2:['Digit2','נשק שני'],g3:['Digit3','נשק שלישי'],eyes:['KeyH','גוף ראשון או שלישי'],top:['KeyV','מבט מלמעלה'],dance:['KeyB','גלגל ריקודים'],pause:['KeyP','השהיה'],mute:['KeyM','השתקה']};
 const DEF={fov:62,sensX:1,sensY:1,sensZ:1,sensT:1,invY:false,zoomT:false,autoRun:false,autoClimb:true,assist:matchMedia('(pointer:coarse)').matches,dist:1,side:1,shake:1,bob:true,style:'cross',col:'#ffffff',size:8,gap:5,thick:2.4,dot:true,dyn:true,q:'auto',shadow:true,drops:1,bright:1,fps:false,vol:1,fx:1,music:1,level:'normal',map:1,nums:true,bars:true,keys:{}};
@@ -348,10 +359,10 @@ function sees(a,b){const h0=(a.z||0)+46,h1=(b.z||0)+46,d=Math.hypot(dist(a,b),h1
 /* Navigation: every cell holds up to six floors (tunnel, yard, decks, roofs). Monsters walk along ramps, drop off edges and leap up walls; cost says which way is quicker */
 const LAY=6,NONE=-9999,NN=GW*GH*LAY,navH=new Float32Array(NN),navC=new Float32Array(NN),navD=new Int32Array(NN),navP=new Int32Array(NN);
 let NODES=null,navC0=null;
-function buildNav(){ // the factory never changes, so its floors are measured once; only the lava moves
+function buildNav(){ // a map never changes, so its floors are measured once; only the lava moves
  if(!NODES){navH.fill(NONE);navC.fill(1e9);NODES=[];
-  for(let c=0;c<GW*GH;c++){const x=(c%GW+.5)*GS,y=((c/GW|0)+.5)*GS;if(!inside(x,y,16))continue;const s=column(x,y);let k=0;for(let i=1;i<s.length&&k<LAY;i+=2){const h=s[i];if(i+1<s.length&&s[i+1]-h<70||solidAt(x,y,h+STEP+4,0)||blocked(x,y,13,h))continue;const n=c*LAY+k++;navH[n]=h;navC[n]=ceiling(x,y,h,14);NODES.push(n)}}navC0=navC.slice()}
- navC.set(navC0);for(const l of A.lava||[])for(const n of NODES)if(navH[n]===0&&Math.hypot(PX(n)-l.x,PY(n)-l.y)<l.r*.7)navC[n]=Math.min(navC[n],1e8)}
+  for(let c=0;c<GW*GH;c++){const x=(c%GW+.5)*GS,y=((c/GW|0)+.5)*GS;if(!inside(x,y,16))continue;const s=column(x,y);let k=0;for(let i=1;i<s.length&&k<LAY;i+=2){const h=s[i];if(h>5000||i+1<s.length&&s[i+1]-h<70||solidAt(x,y,h+STEP+4,0)||blocked(x,y,13,h))continue;const n=c*LAY+k++;navH[n]=h;navC[n]=ceiling(x,y,h,14);NODES.push(n)}}navC0=navC.slice()}
+ navC.set(navC0);for(const l of A.lava||[])for(const n of NODES)if(Math.abs(navH[n])<=mapNow.flat&&Math.hypot(PX(n)-l.x,PY(n)-l.y)<l.r*.7)navC[n]=Math.min(navC[n],1e8)}
 function nodeAt(x,y,z){const gx=clamp(x/GS|0,0,GW-1),gy=clamp(y/GS|0,0,GH-1);let best=-1,bd=1e9;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const X=gx+i,Y=gy+j;if(X<0||Y<0||X>=GW||Y>=GH)continue;for(let k=0;k<LAY;k++){const n=(Y*GW+X)*LAY+k,h=navH[n];if(h===NONE)break;const d=Math.abs(h-z)*(h>z+STEP?3:1)+(i||j?30:0)+Math.min(navD[n],4000)*.4;if(d<bd){bd=d;best=n}}}return best}
 const NBUCK=Array.from({length:64},()=>[]);
 const FENCE=new Uint8Array(NN*4*LAY);
@@ -365,14 +376,14 @@ function makeFlow(){ // spreads out from the player, so each floor cell knows it
      if(up>STEP){if(navC[p]<h+70||up>340)continue;w=9+(up/16|0)}else if(up<-STEP){if(ch<ph+70)continue;w+=2}
      const v=d+w;if(v<navD[p]){navD[p]=v;navP[p]=n;NBUCK[v&63].push(p);left++}}}}B.length=0}}
 const PX=n=>((n/LAY|0)%GW+.5)*GS,PY=n=>((n/LAY/GW|0)+.5)*GS;
-const free=(x,y,r)=>{for(let q=0;q<=r;q+=22)for(let i=0,n=q?Math.ceil(q/3.4):1;i<n;i++){const a=i/n*T,X=x+Math.cos(a)*q,Y=y+Math.sin(a)*q;if(!inside(X,Y,20)||Math.abs(ground(X,Y,0))>1||ceiling(X,Y,0)<260||solidAt(X,Y,30))return false}return true};
+const free=(x,y,r)=>{for(let q=0;q<=r;q+=22)for(let i=0,n=q?Math.ceil(q/3.4):1;i<n;i++){const a=i/n*T,X=x+Math.cos(a)*q,Y=y+Math.sin(a)*q;if(!inside(X,Y,20)||Math.abs(ground(X,Y,0))>(mapNow?mapNow.flat:1)||ceiling(X,Y,0)<260||solidAt(X,Y,30))return false}return true};
 const fit=(x,y,r,far=()=>true)=>{for(let q=0;q<2600;q+=45)for(let i=0,n=q?Math.ceil(q/9):1;i<n;i++){const a=i/n*T+q,X=x+Math.cos(a)*q,Y=y+Math.sin(a)*q;if(far(X,Y)&&free(X,Y,r))return{x:X,y:Y,r}}return null}; // the nearest open patch of yard
 function buildArena(L){ // later rounds enter the same factory from another side, so its tricks land somewhere else
- const k=(L-1)%6,D=ARENAS[k],S0=ARENAS[(k+2*((L-1)/6|0))%6];if(buildArena.L!==L){buildArena.L=L;D.lava0??=D.lava;D.gates0??=D.gates;D.arms0??=D.arms;const s=D.start=fit(S0.at[0],S0.at[1],70)||{x:S0.at[0],y:S0.at[1]};D.look=S0.yaw;const used=[{...s,r:130}],put=(x,y,r)=>{const p=fit(x,y,r,(X,Y)=>used.every(u=>Math.hypot(u.x-X,u.y-Y)>u.r+r+40));if(p)used.push(p);return p};
+ const k=(L-1)%6,D=arenaOf(L),S0=arenaOf(k+2*((L-1)/6|0)+1);if(buildArena.L!==mapId()+L){buildArena.L=mapId()+L;D.lava0??=D.lava;D.gates0??=D.gates;D.arms0??=D.arms;const s=D.start=fit(S0.at[0],S0.at[1],70)||{x:S0.at[0],y:S0.at[1]};D.look=S0.yaw;const used=[{...s,r:130}],put=(x,y,r)=>{const p=fit(x,y,r,(X,Y)=>used.every(u=>Math.hypot(u.x-X,u.y-Y)>u.r+r+40));if(p)used.push(p);return p};
   if(D.lava0)D.lava=Array.from({length:D.lava0},(_,i)=>put(s.x+Math.cos(i*2.4)*(480+i*190),s.y+Math.sin(i*2.4)*(480+i*190),150)).filter(Boolean);
   if(D.gates0)D.gates=[put(s.x-260,s.y+120,60),put(W-s.x,H-s.y,60),put(s.x+320,s.y-260,60),put(W-s.x,s.y+900,60)];
   if(D.arms0)D.arms=[put(s.x+900,s.y-300,290),put(s.x-300,s.y-1000,290)].filter(Boolean).map((p,i)=>({x:p.x,y:p.y,len:270,v:i?-1.05:1.05}));
-  if(k===1){D.belts=[];for(let i=0;i<400&&D.belts.length<4;i++){const x=clamp(s.x+Math.cos(i*2.4)*(260+i*6),500,W-1400),y=clamp(s.y+Math.sin(i*2.4)*(260+i*6),500,H-600),b={x,y,w:880,h:150,v:D.belts.length%2?-170:170};let ok=D.belts.every(o=>x>o.x+o.w+60||x+b.w+60<o.x||y>o.y+o.h+120||y+b.h+120<o.y);for(let a=20;a<b.w&&ok;a+=60)for(let c=15;c<b.h&&ok;c+=60)ok=Math.abs(ground(x+a,y+c,0))<2&&ceiling(x+a,y+c,0)>200&&!solidAt(x+a,y+c,30);if(ok)D.belts.push(b)}}}
+  if(k===1&&mapId()==='factory'){D.belts=[];for(let i=0;i<400&&D.belts.length<4;i++){const x=clamp(s.x+Math.cos(i*2.4)*(260+i*6),500,W-1400),y=clamp(s.y+Math.sin(i*2.4)*(260+i*6),500,H-600),b={x,y,w:880,h:150,v:D.belts.length%2?-170:170};let ok=D.belts.every(o=>x>o.x+o.w+60||x+b.w+60<o.x||y>o.y+o.h+120||y+b.h+120<o.y);for(let a=20;a<b.w&&ok;a+=60)for(let c=15;c<b.h&&ok;c+=60)ok=Math.abs(ground(x+a,y+c,0))<2&&ceiling(x+a,y+c,0)>200&&!solidAt(x+a,y+c,30);if(ok)D.belts.push(b)}}}
  A=D;paint.fill(0);build3D(L);buildNav()}
 function splat(x,y,r){
  if(!inside(x,y,-6))return;
@@ -380,7 +391,7 @@ function splat(x,y,r){
  if(stampQ.length<2000)stampQ.push(...list);
  const n=Math.ceil(r/GS);for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const gx=(x/GS|0)+i,gy=(y/GS|0)+j;if(gx>=0&&gy>=0&&gx<GW&&gy<GH&&Math.hypot((gx+.5)*GS-x,(gy+.5)*GS-y)<r+12)paint[gy*GW+gx]=1}
 }
-const onSlime=e=>Math.abs(e.z||0)<12&&paint[clamp(e.y/GS|0,0,GH-1)*GW+clamp(e.x/GS|0,0,GW-1)];
+const onSlime=e=>Math.abs(e.z||0)<(mapNow?mapNow.deep+5:12)&&paint[clamp(e.y/GS|0,0,GH-1)*GW+clamp(e.x/GS|0,0,GW-1)];
 
 /* ---------- level flow ---------- */
 function startLevel(L){
@@ -396,7 +407,7 @@ function startLevel(L){
  chests=[];{const l=NODES.filter(n=>navP[n]>=0&&navC[n]!==1e8&&navC[n]>navH[n]+110&&Math.hypot(PX(n)-me.x,PY(n)-me.y)<3300&&Math.hypot(PX(n)-me.x,PY(n)-me.y)>260);for(let i=0;i<900&&chests.length<14&&l.length;i++){const n=l[Math.random()*l.length|0],c={x:PX(n),y:PY(n),z:navH[n],a:rnd(0,T),gold:chests.length<3,k:0,near:0};if(chests.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<380)||blocked(c.x,c.y,26,c.z)||c.gold&&Math.abs(c.z)<60||[[1,1],[1,-1],[-1,1],[-1,-1]].some(([a,b])=>Math.abs(ground(c.x+a*20,c.y+b*20,c.z)-c.z)>3))continue;chests.push(c)}} // the three golden ones are always up high or down below
  for(let i=0;i<Math.min(Math.round(n*hard().n),130);i++)queue.push(bag[Math.random()*bag.length|0]);
  if(boss)queue.unshift('king');if(modeOf()!=='kill')queue=[];me.all=queue.length;
- state='play';show();{const p=POWERS.find(p=>p.id===up.pow);say('שלב '+L+': '+A.name,p?'הכוח שלך: '+p.name+'. '+p.desc:L>6?'נכנסים מצד אחר של המפעל. '+A.tip:A.tip);$('pw').hidden=!p;if(p){$('pw').style.background=p.d;$('pw').innerHTML=`<img src="${powIcons[p.id]}" alt=""><span>${p.name}</span>`}}if(flagOn())startFlag(bag);else if(modeOf()!=='kill')startJob(bag);hud();
+ state='play';show();{const p=POWERS.find(p=>p.id===up.pow);say('שלב '+L+': '+A.name,p?'הכוח שלך: '+p.name+'. '+p.desc:L>6?'נכנסים מצד אחר של המפה. '+A.tip:A.tip);$('pw').hidden=!p;if(p){$('pw').style.background=p.d;$('pw').innerHTML=`<img src="${powIcons[p.id]}" alt=""><span>${p.name}</span>`}}if(flagOn())startFlag(bag);else if(modeOf()!=='kill')startJob(bag);hud();
 }
 function say(a,b){const s=$('say');s.children[0].textContent=a;s.children[1].textContent=b||'';s.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>s.style.opacity=0,2600)}
 function layEgg(k,x,y){let z=0;
@@ -1058,51 +1069,53 @@ let world=new V.Group(),spin=[],armG=[],belts3=[];scene.add(world);
 const lavaMat=flowMat('#f03a0a','#ffd23a'),gateMat=[flowMat('#1284d8','#b6fbff',1),flowMat('#c8269a','#ffd0f2',1)];
 const m3=new V.MeshStandardMaterial({color:lin('#54392f'),roughness:.95}),m4=new V.MeshStandardMaterial({color:lin('#3b2825'),roughness:.95});
 /* factory.js: a hundred squares of geometry under one material, the file's own lamps baked into a box of light, and the slime paint of the yard */
-const fac=window.FACTORY&&(()=>{const D=window.FACTORY,n=D.T.length,Zc=touch?512:1024,Zs=512,
+let fac=null;const makeMap=D=>{const n=D.T.length,CUT=D.cut?D.cut.map(i=>`L==${i}.`).join('||'):'false',Zc=touch?512:1024,Zs=512,
  bytes=t=>{const b=atob(t),a=new Uint8Array(b.length);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i);return a},inflate=async(t,A)=>new A(await new Response(new Blob([bytes(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()),
  pic=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u}),
- stack=async(l,Z)=>{const d=new Uint8Array(Z*Z*4*l.length),c=document.createElement('canvas');c.width=c.height=Z;const g=c.getContext('2d',{willReadFrequently:true});for(let i=0;i<l.length;i++){const m=await pic(l[i]);g.clearRect(0,0,Z,Z);g.drawImage(m,0,0,Z,Z);d.set(g.getImageData(0,0,Z,Z).data,i*Z*Z*4)}const t=new V.DataTexture2DArray(d,Z,Z,l.length);t.format=V.RGBAFormat;t.wrapS=t.wrapT=V.RepeatWrapping;t.magFilter=V.LinearFilter;t.minFilter=V.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=touch?2:8;t.needsUpdate=true;return t},
+ stack=async(l,Z)=>{const d=new Uint8Array(Z*Z*4*l.length),c=document.createElement('canvas');c.width=c.height=Z;const g=c.getContext('2d',{willReadFrequently:true});for(let i=0;i<l.length;i++){const m=await pic(l[i]);g.setTransform(1,0,0,-1,0,Z);g.clearRect(0,0,Z,Z);g.drawImage(m,0,0,Z,Z);d.set(g.getImageData(0,0,Z,Z).data,i*Z*Z*4)}const t=new V.DataTexture2DArray(d,Z,Z,l.length);t.format=V.RGBAFormat;t.wrapS=t.wrapT=V.RepeatWrapping;t.magFilter=V.LinearFilter;t.minFilter=V.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=touch?2:8;t.needsUpdate=true;return t},
  flat=t=>{const i=new Image(),x=new V.Texture(i);x.flipY=true;x.encoding=V.sRGBEncoding;x.wrapS=x.wrapT=V.RepeatWrapping;x.anisotropy=8;heroImgs.push(new Promise(r=>{i.onload=()=>{x.needsUpdate=true;r()};i.onerror=r}));i.src=t;return x},
- U={cA:{value:null},nA:{value:null},oA:{value:null},lv:{value:null},pm:{value:paintRT.texture},tm:gooTime,sg:{value:gooCol},goo:{value:new V.Color()},lt:{value:new V.Color()},tn:{value:new V.Color()},snw:{value:0},st:{value:D.set},pal:{value:D.flat.map(f=>new V.Vector4(...f))},cut:{value:new V.Vector4()},nz:NZ},
+ U={cA:{value:null},nA:{value:null},oA:{value:null},lv:{value:null},pm:{value:paintRT.texture},tm:gooTime,sg:{value:gooCol},lt:{value:1},st:{value:D.set},pal:{value:D.flat.map(f=>new V.Vector4(...f))},cut:{value:new V.Vector4()},nz:NZ},
  m=new V.MeshStandardMaterial({roughness:.8,metalness:0,envMapIntensity:.4});let top=0;
- m.customProgramCacheKey=()=>'fac'+LITE+top;liteMats.add(m);
+ m.customProgramCacheKey=()=>(D.id||'fac')+LITE+top;liteMats.add(m);if(D.cut)m.side=V.DoubleSide;
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='attribute float ly;varying float vL;varying vec2 tU;varying vec3 wP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwP=(modelMatrix*vec4(transformed,1.)).xyz;vL=ly;tU=uv/1024.;');cheapSky(s);
-  s.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray cA,nA,oA;uniform highp sampler3D lv;uniform sampler2D pm;uniform float tm,snw;uniform float st['+n+'];uniform vec4 pal['+D.flat.length+'],cut;uniform vec3 sg,goo,lt,tn;varying float vL;varying vec2 tU;varying vec3 wP;\n'+NOISE+s.fragmentShader
+  s.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray cA,nA,oA;uniform highp sampler3D lv;uniform sampler2D pm;uniform float tm;uniform float st['+n+'];uniform vec4 pal['+D.flat.length+'],cut;uniform vec3 sg;uniform float lt;varying float vL;varying vec2 tU;varying vec3 wP;\n'+NOISE+s.fragmentShader
    .replace('#include <map_fragment>',`${top?'if(cut.w>0.&&wP.y>cut.z&&distance(wP.xz,cut.xy)<cut.w)discard;':''}
- float L=floor(vL+.5),La=min(L,${n-1}.);vec2 tuv=tU;if(L==${D.T.indexOf('slime')}.)tuv.y+=tm*.025;float ls=st[int(La)];vec4 tc=texture(cA,vec3(tuv,La));vec3 orm=${LITE?'vec3(.95,.62,.12)':'texture(oA,vec3(tuv,ls)).rgb'},glow=vec3(0.);
+ float L=floor(vL+.5),La=min(L,${n-1}.);vec2 tuv=tU;float ls=st[int(La)];vec4 tc=texture(cA,vec3(tuv,La));if(${D.cut?`(${CUT})?tc.a<.5:!gl_FrontFacing`:'false'})discard;vec3 orm=${LITE?'vec3(.95,.62,.12)':'texture(oA,vec3(tuv,ls)).rgb'},glow=vec3(0.);
  vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix);if(!gl_FrontFacing)wn=-wn;
- float gr=${LITE?'n3(wP*.02)':'n3(wP*.012)*.6+n3(wP*.09)*.4'};
- if(L<${n}.){vec3 a=tc.rgb*tc.rgb;float gl=max(0.,tc.a-.5)*2.;if(L==${D.T.indexOf('slime')}.){float lu=dot(a,vec3(.3,.59,.11));a=goo*(lu*1.5+.06);glow=mix(goo,vec3(1.),smoothstep(.35,1.,lu)*.35)*(gl*.75+lu*.55);}else{a*=tn*1.35;if(L==${D.T.indexOf('window')}.)glow=tc.rgb*tc.rgb*gl*1.6;a*=mix(.62,1.18,smoothstep(.2,.7,gr));if(L==${D.T.indexOf('edge')}.)a=mix(a,vec3(.15,.17,.2)*tn,.72);}diffuseColor.rgb=a;}
- else{vec4 p=pal[int(L)-${n}];vec3 q=(L==${n+1}.||L==${n+5}.)?goo:p.rgb;diffuseColor.rgb=q*.12;glow=q*p.a;orm=vec3(1.,.5,0.);}
- vec4 lc=texture(lv,vec3(wP.x/${D.W}.,wP.z/${D.W}.,(wP.y-(${D.y0}.))/${(D.ly*D.ls).toFixed(2)})+wn.xzy*vec3(${(26/D.W).toFixed(6)},${(26/D.W).toFixed(6)},${(26/(D.ly*D.ls)).toFixed(6)}));vec3 lamps=lc.rgb*lc.rgb*4.*lt;float open1=wP.y>${(D.y0+D.ly*D.ls-40).toFixed(1)}?1.:lc.a;
- lamps*=mix(1.9,1.,open1);float rO=orm.g,mO=orm.b,sl=0.,gx=0.,gy=0.,dp=0.,wx=0.,wz=0.;
- if(snw>0.){float sn=snw*smoothstep(.5,.8,wn.y)*smoothstep(.3,.75,open1)*smoothstep(.22,.42,gr);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.58,.68),sn);rO=mix(rO,.7,sn);mO*=1.-sn;}
- if(abs(wP.y)<7.&&wn.y>.8){vec2 pu=wP.xz/${D.W}.;float ph=texture2D(pm,pu).r;if(ph>.15){
+ if(L<${n}.){diffuseColor.rgb=pow(tc.rgb,vec3(2.2));${D.lit.map((l,i)=>`if(L==${l}.)glow=pow(texture(cA,vec3(tuv,${n+i}.)).rgb,vec3(2.3))*${D.cut?.95:1.2};`).join('')}}
+ else{vec4 p=pal[int(L)-${n}];diffuseColor.rgb=p.rgb*.12;glow=pow(p.rgb,vec3(1.35))*p.a*.75;orm=vec3(1.,.5,0.);}
+ vec4 lc=texture(lv,vec3(wP.x/${D.W}.,wP.z/${D.W}.,(wP.y-(${D.y0}.))/${(D.ly*D.ls).toFixed(2)})+wn.xzy*vec3(${(26/D.W).toFixed(6)},${(26/D.W).toFixed(6)},${(26/(D.ly*D.ls)).toFixed(6)}));vec3 lamps=lc.rgb*lc.rgb*4.*lt;bool away=wP.x<0.||wP.z<0.||wP.x>${D.W}.||wP.z>${D.W}.;if(away)lamps=vec3(0.);float open1=away||wP.y>${(D.y0+D.ly*D.ls-40).toFixed(1)}?1.:lc.a;
+ lamps*=mix(1.9,${D.cut?'.3':'1.'},open1);float rO=orm.g,mO=orm.b;${D.cut?`if(${D.lit.map(l=>`L==${l}.`).join('||')})rO=max(rO,.6);if(${CUT})rO=1.;`:''}float sl=0.,gx=0.,gy=0.,dp=0.,wx=0.,wz=0.;
+ if(abs(wP.y)<${D.cut?36:7}.&&wn.y>.8){vec2 pu=wP.xz/${D.W}.;float ph=texture2D(pm,pu).r;if(ph>.15){
   vec2 e1=vec2(6./9720.,0.),e2=vec2(0.,6./9720.);gx=texture2D(pm,pu+e1).r-texture2D(pm,pu-e1).r;gy=texture2D(pm,pu+e2).r-texture2D(pm,pu-e2).r;
  sl=smoothstep(.285,.36,ph);vec3 gp=vec3(pu.x*9720.,0.,pu.y*9720.);dp=smoothstep(.3,.62,ph);vec3 sc=mix(sg*.95+.02,sg*sg*.42+sg*.2,dp*(.55+.45*n3(gp*.045+vec3(0.,tm*.12,0.))));vec2 bc=gp.xz*.085,bi=floor(bc);float bh=h3(vec3(bi,1.)),bl=length(fract(bc)-.5-(vec2(h3(vec3(bi,5.)),h3(vec3(bi,9.)))-.5)*.5),bg=.09+.17*fract(bh*7.+tm*.13),bb=step(.62,bh)*dp*(smoothstep(.05,0.,abs(bl-bg))+.25*smoothstep(bg,bg-.05,bl));sc+=mix(sg,vec3(1.),.4)*bb*.3;float wv=n3(gp*.05+vec3(0.,tm*.35,0.));wx=n3(gp*.05+vec3(.25,tm*.35,0.))-wv;wz=n3(gp*.05+vec3(0.,tm*.35,.25))-wv;diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.35*smoothstep(.2,.3,ph)),sc,sl);}}`)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(clamp(rO+(.5-gr)*.2,.08,1.),.12,sl);')
-   .replace('#include <metalnessmap_fragment>','float metalnessFactor=mO*.85*(1.-sl);')
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(clamp(rO,.08,1.),.12,sl);')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=mO*(1.-sl);')
    .replace('#include <normal_fragment_maps>',LITE?`normal=normalize(mix(normal,normalize((viewMatrix*vec4(-gx*6.5-wx*1.1*dp,1.,-gy*6.5-wz*1.1*dp,0.)).xyz),sl));`:`{vec3 t3=texture(nA,vec3(tuv,ls)).xyz*2.-1.;if(L<${n}.){vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(tuv),s1=dFdy(tuv);vec3 N=normal,q1p=cross(q1,N),q0p=cross(N,q0),T1=q1p*s0.x+q0p*s1.x,B1=q1p*s0.y+q0p*s1.y;float dt=max(dot(T1,T1),dot(B1,B1)),sc=dt==0.?0.:inversesqrt(dt);normal=normalize(T1*(t3.x*sc)+B1*(t3.y*sc)+N*t3.z);}
  normal=normalize(mix(normal,normalize((viewMatrix*vec4(-gx*6.5-wx*1.1*dp,1.,-gy*6.5-wz*1.1*dp,0.)).xyz),sl));}`)
-   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=glow*(1.-sl);')
+   .replace('#include <emissivemap_fragment>',`${D.cut?`if(${CUT})normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),.4));`:''}totalEmissiveRadiance+=glow*(1.-sl);`)
    .replace('#include <aomap_fragment>',`{float oc=orm.r*mix(.22,1.,open1);reflectedLight.indirectDiffuse*=oc;reflectedLight.indirectSpecular*=oc*mix(.4,1.,open1);float so=smoothstep(.0,.2,open1);reflectedLight.directDiffuse*=so;reflectedLight.directSpecular*=so;reflectedLight.indirectDiffuse+=diffuseColor.rgb*(1.-mO*.5)*lamps*orm.r;reflectedLight.indirectSpecular+=lamps*mO*.05*(1.-rO);}`)};
- const root=new V.Group(),squares=[],glass=new V.MeshStandardMaterial({color:lin('#bfe8dc'),transparent:true,opacity:.14,roughness:.08,metalness:.1,envMapIntensity:1.2,depthWrite:false}),signs=new V.MeshStandardMaterial({map:flat(D.signs),alphaTest:.4,roughness:.6,emissive:'#ffffff',emissiveIntensity:.55}),skyM=new V.MeshBasicMaterial({map:flat(D.sky),fog:false}),skyG=new V.MeshBasicMaterial({map:flat(D.skyGlow),fog:false,transparent:true,blending:V.AdditiveBlending,depthWrite:false});signs.emissiveMap=signs.map;
- const haze={value:new V.Color()};skyM.onBeforeCompile=s=>{s.uniforms.haze=haze;s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','vUv=uv/1024.;');s.fragmentShader='uniform vec3 haze;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb+=haze;')};
- for(const q of[skyG,signs])q.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','vUv=uv/1024.;')};root.matrixAutoUpdate=false;scene.add(root);
+ const my={},root=new V.Group(),squares=[],glass=new V.MeshStandardMaterial({color:lin('#8cf2d8'),transparent:true,opacity:.12,roughness:.08,metalness:.1,envMapIntensity:1.2,depthWrite:false}),signs=D.parts.signs&&new V.MeshStandardMaterial({map:flat(D.signs),alphaTest:.4,roughness:.6,emissive:'#ffffff',emissiveIntensity:.55}),skyM=D.parts.sky&&new V.MeshBasicMaterial({map:flat(D.sky),fog:false}),skyG=D.parts.sky&&new V.MeshBasicMaterial({map:flat(D.skyGlow),fog:false,transparent:true,blending:V.AdditiveBlending,depthWrite:false});if(signs)signs.emissiveMap=signs.map;
+ for(const q of[skyM,skyG,signs])if(q)q.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','vUv=uv/1024.;')};root.matrixAutoUpdate=false;root.visible=false;scene.add(root);
+ // leaves and grass throw the shadow of their shape, not of their square
+ const shade2=D.cut&&new V.MeshDepthMaterial({depthPacking:V.RGBADepthPacking,side:V.DoubleSide});if(shade2)shade2.onBeforeCompile=s=>{s.uniforms.cA=U.cA;s.vertexShader='attribute float ly;varying float vL;varying vec2 tU;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvL=ly;tU=uv/1024.;');s.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray cA;varying float vL;varying vec2 tU;\n'+s.fragmentShader.replace('#include <map_fragment>',`float L=floor(vL+.5);if((${CUT})&&texture(cA,vec3(tU,L)).a<.5)discard;`)};
  const geo=async c=>{const[p,q,u,i]=await Promise.all([inflate(c.pos,Int16Array),inflate(c.nor,Int8Array),inflate(c.uv,Int16Array),inflate(c.idx,c.wide?Uint32Array:Uint16Array)]),g=new V.BufferGeometry(),b=new V.InterleavedBuffer(p,4);g.setAttribute('position',new V.InterleavedBufferAttribute(b,3,0));g.setAttribute('ly',new V.InterleavedBufferAttribute(b,1,3));g.setAttribute('normal',new V.InterleavedBufferAttribute(new V.InterleavedBuffer(q,4),3,0,true));g.setAttribute('uv',new V.BufferAttribute(u,2));g.setIndex(new V.BufferAttribute(i,1));
    const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let k=0;k<p.length;k++){const a=k&3;if(a<3){if(p[k]<lo[a])lo[a]=p[k];if(p[k]>hi[a])hi[a]=p[k]}}g.boundingBox=new V.Box3(new V.Vector3(...lo),new V.Vector3(...hi));g.boundingSphere=g.boundingBox.getBoundingSphere(new V.Sphere());return g},
   mesh=async(c,mat)=>{const g=await geo(c),o=new V.Mesh(g,mat);o.position.set(...c.o);o.scale.setScalar(c.k/32000);o.updateMatrix();o.matrixAutoUpdate=false;o.receiveShadow=true;root.add(o);return o};
  const ready=(async()=>{
-  const[code,light]=await Promise.all([inflate(D.code,Uint16Array),inflate(D.light,Uint8Array)]),N=D.N,ids=new Uint16Array(N*N);for(let i=0;i<ids.length;i++){const c=code[i];ids[i]=c===0?(i%N?ids[i-1]:0):c===1?ids[i-N]:c-2}CI=ids;SP=D.prof.split('|').map(p=>p?Int16Array.from(p.split(/[;,]/),Number):Int16Array.of(-9999,9999));LADDERS=D.ladders;
+  const[code,light]=await Promise.all([inflate(D.code,Uint16Array),inflate(D.light,Uint8Array)]),N=D.N,ids=new Uint16Array(N*N);for(let i=0;i<ids.length;i++){const c=code[i];ids[i]=c===0?(i%N?ids[i-1]:0):c===1?ids[i-N]:c-2}my.CI=ids;my.SP=D.prof.split('|').map(p=>p?Int16Array.from(p.split(/[;,]/),Number):Int16Array.of(-9999,9999));my.LADDERS=D.ladders;
   const t=new V.DataTexture3D(light,D.lx,D.lx,D.ly);t.format=V.RGBAFormat;t.minFilter=t.magFilter=V.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;U.lv.value=t;
   [U.cA.value,U.nA.value,U.oA.value]=await Promise.all([stack(D.col,Zc),stack(D.nrm,Zs),stack(D.orm,Zs)]);
-  const all=await Promise.all(D.chunks.map(async c=>{const o=await mesh(c,m);o.castShadow=true;return[o,c,c.n]}));squares.push(...all.map(([o,c])=>({o,big:c.big,x:c.o[0],z:c.o[2]})));
-  await mesh(D.parts.signs,signs);(await mesh(D.parts.glass,glass)).renderOrder=2;const s=await mesh(D.parts.sky,skyM),s2=new V.Mesh(s.geometry,skyG);s2.position.copy(s.position);s2.scale.copy(s.scale);s2.updateMatrix();s2.matrixAutoUpdate=false;root.add(s2);fac.sky=[s,s2];
+  const all=await Promise.all(D.chunks.map(async c=>{const o=await mesh(c,m);o.castShadow=!c.far;if(shade2)o.customDepthMaterial=shade2;return[o,c,c.n]}));squares.push(...all.map(([o,c])=>({o,big:c.far?Infinity:c.big,x:c.o[0],z:c.o[2]})));
+  if(signs)await mesh(D.parts.signs,signs);if(D.parts.glass)(await mesh(D.parts.glass,glass)).renderOrder=2;if(skyM){const s=await mesh(D.parts.sky,skyM),s2=new V.Mesh(s.geometry,skyG);s2.position.copy(s.position);s2.scale.copy(s.scale);s2.updateMatrix();s2.matrixAutoUpdate=false;root.add(s2)}
   for(const k of['col','nrm','orm','chunks','light','code'])D[k]=null})(); // the text copies are not needed any more
- return{ready,m,U,root,squares,dress(A){U.goo.value.copy(lin(A.goo));U.lt.value.copy(lin(A.lamp)).multiplyScalar(A.lk);U.tn.value.copy(lin(A.tint));U.snw.value=A.snow||0;m.envMapIntensity=.4*A.amb;glass.color.copy(lin(A.goo)).lerp(new V.Color(1,1,1),.5);haze.value.copy(lin(A.b)).lerp(lin(A.a),.35).multiplyScalar(A.snow?.55:.22)},
+ return{ready,my,m,U,root,squares,dress(A){U.lt.value=A.lk;m.envMapIntensity=.4*A.amb},
   see(){ // far squares leave their small parts out; the view from above opens the roof over your head
-   for(const q of squares){const far=Math.hypot(q.x-eye.position.x,q.z-eye.position.z)>(gear>2?1500:2600);q.o.geometry.setDrawRange(0,far?q.big:Infinity)}
-   const t=save.top&&state==='play'?1:0;if(t!==top){top=t;m.needsUpdate=true}if(t)U.cut.value.set(me.x,me.y,me.z+100,ceiling(me.x,me.y,me.z)<1e8?900:0)}}})();
+   for(const q of squares){const far=Math.hypot(q.x-eye.position.x,q.z-eye.position.z)>(gear>2?1500:gear?2600:5200);q.o.geometry.setDrawRange(0,far?q.big:Infinity)}
+   const t=save.top&&state==='play'?1:0;if(t!==top){top=t;m.needsUpdate=true}if(t)U.cut.value.set(me.x,me.y,me.z+100,ceiling(me.x,me.y,me.z)<1e8?900:0)}}};
+/* fetches a map the first time it is chosen, then puts its walls, floors and picture in the place of the other one's */
+async function useMap(){const id=mapId(),M=MAPS[id];if(mapNow===M)return;if(!M.fac){if(!window[M.key])await new Promise((r,j)=>{const e=document.createElement('script');e.src=M.file;e.onload=r;e.onerror=()=>j(new Error('map '+id));document.head.appendChild(e)});M.fac=makeMap(window[M.key]);window[M.key]=null}
+ await M.fac.ready;if(mapId()!==id)return useMap();mapNow=M;for(const o of Object.values(MAPS))if(o.fac)o.fac.root.visible=o===M;fac=M.fac;CI=fac.my.CI;SP=fac.my.SP;LADDERS=fac.my.LADDERS;NODES=null;FENCE.fill(0);mapPic=null;buildArena.L=''}
 const shared=new Set([SPH,LOW,CYL,CONE,BOX,TOR,DOME,heartGeo]);
 function build3D(L){ // the factory stays; only the light, the slime and the level's own trick are new
  world.traverse(o=>{if(o.geometry&&!shared.has(o.geometry))o.geometry.dispose()});scene.remove(world);world=new V.Group();scene.add(world);spin=[];armG=[];belts3=[];wipe=true;stampQ=[];dressing=true;
@@ -1210,7 +1223,7 @@ function sync(){
  doneG(gooM);let n=0;for(let i=trail.length;i--;)if(t<trail[i].t||t-trail[i].t>4.5)trail.splice(i,1);for(const d of trail){const f=1-(t-d.t)/4.5,r=d.r*(.35+.65*f)*Math.min(1,.4+(t-d.t)*4);put(wetM,n,d.x,d.h+.8-n%90*.01,d.y,r*1.15,1,r,d.a,d.c);n++}done(wetM,n);
  n=0;for(const e of eggs)if(n<30){const K=KINDS[e.k],p=1-e.t/(e.k==='king'?1.6:.9);put(eggM,n++,e.x,e.z||0,e.y,K.r*1.5*p,5,K.r*1.5*p,0,K.dark);put(eggM,n++,e.x,(e.z||0)+2,e.y,K.r*p,K.r*.7*p*(1+.2*Math.sin(t*20)),K.r*p,0,K.col)}done(eggM,n);
 }
-function light(x,z){const y=me?me.z||0:0;sun.target.position.set(x,y,z);sun.position.set(x-840,y+1800,z+760);sun.intensity=A.sun}
+function light(x,z){const y=me?me.z||0:0;sun.target.position.set(x,y,z);if(mapId()==='temple'&&me)sun.position.set(x-1217,y+1333,z+1020);else sun.position.set(x-840,y+1800,z+760);sun.intensity=A.sun}
 const proj=(x,y,z)=>{blob3.set(x,y,z).project(eye);return{x:(blob3.x+1)/2*vw,y:(1-blob3.y)/2*vh,ok:blob3.z<1}};
 /* ---------- lobby: a hangar with its own scene ---------- */
 const hall=new V.Scene();let lobYaw=-.62,lobT=0,shownGun='';
@@ -1315,7 +1328,7 @@ function cross(c,x,y,col,more=0){
  const g=S.gap+more,L=S.size,w0=S.thick;c.lineCap='butt';
  if(S.style!=='dot')for(const[w,s,q]of[[w0+2.6,'#000000b0',1],[w0,col,0]]){c.lineWidth=w;c.strokeStyle=s;c.beginPath();if(S.style==='circle')c.arc(x,y,g+L*.6,0,T);else for(const[a,b]of S.style==='t'?[[1,0],[-1,0],[0,1]]:[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(x+a*(g-q),y+b*(g-q));c.lineTo(x+a*(g+L+q),y+b*(g+L+q))}c.stroke()}
  if(S.dot||S.style==='dot'){const r=S.style==='dot'?Math.max(2,L*.4):w0/2;c.fillStyle='#000000b0';c.beginPath();c.arc(x,y,r+1.2,0,T);c.fill();c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,T);c.fill()}}
-let mapPic=null;const drawMap=()=>{const n=CN/2,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),d=g.createImageData(n,n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const s=column(i*20+10,j*20+10);let v=70,a=140;const lo=s[1],hi=s[s.length-1];if(lo<-20){v=s.length>2?58:38;a=200}for(let k=0;k<s.length;k+=2)if(s[k]<50&&s[k+1]>50){v=205;a=235;break}else if(s[k+1]>60)v=Math.max(v,112);if(lo>9000)a=0;const o=(j*n+i)*4;d.data[o]=v*.92;d.data[o+1]=lo<-20?v+44:v;d.data[o+2]=v*1.04;d.data[o+3]=a}g.putImageData(d,0,0);return c};
+const drawMap=()=>{const n=CN/2,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),d=g.createImageData(n,n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const s=column(i*20+10,j*20+10);let v=70,a=140;const lo=s[1],hi=s[s.length-1];if(lo<-20){v=s.length>2?58:38;a=200}for(let k=0;k<s.length;k+=2)if(s[k]<50&&s[k+1]>50){v=205;a=235;break}else if(s[k+1]>60)v=Math.max(v,112);if(lo>9000)a=0;const o=(j*n+i)*4;d.data[o]=v*.92;d.data[o+1]=lo<-20?v+44:v;d.data[o+2]=v*1.04;d.data[o+3]=a}g.putImageData(d,0,0);return c};
 function overlay(c){
  c.direction='ltr';c.textAlign='center';c.lineJoin='round';
  for(const e of S.bars?foes:[]){if(e.hp>=e.max&&!e.elite&&e.k!=='bot'||e.k==='king'||e.k==='aim'||e.k==='bot'&&!sees(me,e))continue;const p=proj(e.x,e.z+tall(e)+12,e.y);if(!p.ok)continue;const w=clamp(9000/Math.hypot(e.x-eye.position.x,e.y-eye.position.z),14,60);c.fillStyle=INK;c.beginPath();c.roundRect(p.x-w/2-2,p.y-5,w+4,9,4);c.fill();c.fillStyle=e.elite?'#ffc83a':'#ff4f8b';c.beginPath();c.roundRect(p.x-w/2,p.y-3,Math.max(2,w*e.hp/e.max),5,2.5);c.fill()}
@@ -1384,7 +1397,7 @@ let gunKind='rifle';const later=[],picLater=i=>iconCache[i+skinFor(i)]||(later.i
 const upPrice=i=>[200,400,750,1300,2200][save.lv[i]||0];
 function drawLobby(){
  setText('coins',save.coins.toLocaleString('he'));for(const b of document.querySelectorAll('.tab'))b.setAttribute('aria-pressed',b.dataset.t===tab);$('ready').hidden=$('daily').hidden=tab!=='ready';if(tab!=='ready')gooTry=null;drawDaily();$('dayb').setAttribute('aria-pressed',tab==='ready'&&$('daily').classList.contains('on'));$('shop').hidden=tab!=='shop';for(const i of['pass','pdet','pch'])$(i).hidden=tab!=='pass';$('locker').hidden=tab!=='locker';tryOn=null;{const n=allTakes().length;$('passb').textContent=n?'באטל פאס •':'באטל פאס'}
- const L=save.next,a=ARENAS[(L-1)%6],p=POWERS.find(p=>p.id===save.pow);$('lname').textContent=`שלב ${L}: ${a.name}`;$('ltip').textContent=MODES[modeOf()]||a.tip;for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.mode===modeOf());$('prev').disabled=L<=1;$('next').disabled=L>=save.max;
+ const L=save.next,a=arenaOf(L),p=POWERS.find(p=>p.id===save.pow);$('lname').textContent=`שלב ${L}: ${a.name}`;$('ltip').textContent=MODES[modeOf()]||a.tip;for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.mode===modeOf());for(const b of $('maps').children)b.setAttribute('aria-pressed',b.dataset.map===mapId());$('prev').disabled=L<=1;$('next').disabled=L>=save.max;
  $('mypow').hidden=!p;if(p){$('mypow').style.background=p.d;$('mypow').innerHTML=`<img src="${powIcons[p.id]}" alt=""><span>הכוח שלך: ${p.name}</span>`}
  $('load').innerHTML=save.equip.map(i=>`<button data-w="${i}"><img src="${gunIcon(i)}" alt="">${WEAPONS[i].name}</button>`).join('')+(save.equip.length<3?'<button data-t="shop" data-aisle="guns">עוד נשק מהחנות</button>':'');
  $('rdy').classList.toggle('on',count>0);$('rdy').textContent=count>0?'ביטול':'מוכן';
@@ -1476,6 +1489,8 @@ $('daily').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.dataset.goo){const id=b.dataset.goo;if(save.goos.includes(id)){save.goo=id;gooTry=null}else gooTry=id;squish(.14,900)}
  if(b.id==='dye'&&gooTry){const k=GOOS.find(g=>g.id===gooTry);if(save.coins>=k.price){save.coins-=k.price;save.goos.push(k.id);save.goo=k.id;gooTry=null;snd('win')}}
  store();drawLobby()});
+$('maps').onclick=async e=>{const b=e.target.closest('[data-map]');if(!b||b.dataset.map===mapId()||count>0||busyMap)return;const was=mapId();save.map=b.dataset.map;busyMap=true;drawLobby();const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#0b1218e0;color:#d8ece6;font:700 22px Rubik,sans-serif';w.dir='rtl';w.setAttribute('role','status');w.textContent='טוענים את '+b.textContent+'…';document.body.appendChild(w);
+ try{await new Promise(r=>setTimeout(r,60));await useMap();buildArena(save.next);store()}catch(x){console.error(x);save.map=was;await useMap().catch(()=>{});say('המפה לא נטענה','כדאי לבדוק את החיבור לאינטרנט ולנסות שוב')}w.remove();busyMap=false;drawLobby()};let busyMap=false;
 $('dayb').onclick=()=>{if(tab!=='ready'){tab='ready';$('daily').classList.add('on')}else $('daily').classList.toggle('on');drawLobby()};
 let aisle='all',eyeing=null; // the general shelf: outfits, pets, explosions, trails
 const petPics={},petPic=id=>petPics[id]??=(()=>{const o=petBody(id),e=petE(id);e.still=1;e.pet=46;poseBeast(o,e);o.position.set(0,0,0);o.rotation.y=-Math.PI/2+.5;const g=new V.Group();g.add(o);const u=shootIcon(g,150,130,[0,34,150],[0,21,0],27);if(vw)size();return u})();
@@ -1556,7 +1571,7 @@ function warm(){try{
 }catch(e){console.warn('warm',e)}}
 function boot(d){
  if(d&&d.coins!=null)Object.assign(save,d);readS();if(SOFT)gear=5;else if(save.gear)gear=clamp(save.gear[0]-(save.gear[1]===dayKey(new Date())?0:1),0,GEARS.length-1);applyS();if(window.DIVER){if(!save.skins.includes('deep'))save.skins.unshift('deep');if(!save.heroes||!save.heroes.includes('diver')){save.heroes=['diver',...save.heroes||['base']];save.hero='diver';for(const i in save.skin)if(save.skin[i]==='base')delete save.skin[i]}}else if(save.hero==='diver')save.hero='base';if(window.CYBER){if(!save.heroes.includes('cyber')){save.heroes=['cyber',...save.heroes];save.hero='cyber'}}else if(save.hero==='cyber')save.hero='base';if(window.KNIGHT){if(!save.heroes.includes('knight')){save.heroes=['knight',...save.heroes];save.hero='knight'}}else if(save.hero==='knight')save.hero='base';setGlow();save.bp={xp:0,gold:false,got:[],n:{},done:[],v:save.bp?0:2,...save.bp};if(save.bp.v!==2){const n=Math.min(TIERS,1+Math.floor(save.bp.xp/250));save.bp.xp=cum(n)+Math.round(save.bp.xp%250/250*need(n));save.bp.v=2} // tiers already reached stay reached
- for(const k of['heroes','trails','titles','pets','booms'])save[k]??=[];save.pet??='';save.boom??='';save.next=clamp(save.next||save.max,1,save.max);size();drawMute();wep=save.equip.includes(save.w)?save.w:save.equip[0];Promise.race([Promise.all(heroImgs),new Promise(r=>setTimeout(r,6000))]).then(()=>{powIcons=makePowIcons();makeDanceIcons();dressAll();return fac&&fac.ready}).then(()=>{size();warm();show();$('wait').remove();requestAnimationFrame(loop)}).catch(e=>{$('wait').textContent='המשחק לא נטען. כדאי לרענן את הדף.';console.error(e)})}
+ for(const k of['heroes','trails','titles','pets','booms'])save[k]??=[];save.pet??='';save.boom??='';save.next=clamp(save.next||save.max,1,save.max);size();drawMute();wep=save.equip.includes(save.w)?save.w:save.equip[0];Promise.race([Promise.all(heroImgs),new Promise(r=>setTimeout(r,6000))]).then(()=>{powIcons=makePowIcons();makeDanceIcons();dressAll();return useMap()}).then(()=>{size();warm();show();$('wait').remove();requestAnimationFrame(loop)}).catch(e=>{$('wait').textContent='המשחק לא נטען. כדאי לרענן את הדף.';console.error(e)})}
 window.claude?.hot?.snapshot?.(()=>save);
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
 /*TEST*/
