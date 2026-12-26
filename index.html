@@ -237,7 +237,8 @@ const WEAPONS=[
  {name:'סופה',price:700,desc:'מטח של כדורים שמתביתים קצת על המפלצות.',rate:11,dmg:9,n:1,spread:.1,speed:760,life:1,r:7,seek:1,bars:[72,85,75]},
  {name:'אוריון',scope:1,price:1250,desc:'צלף עם כדור שמתפוצץ בפגיעה.',rate:.95,dmg:85,n:1,spread:0,speed:1450,life:.9,r:9,boom:95,kick:100,bars:[100,18,100]},
  {name:'זניט',scope:1,price:1600,desc:'הצלף הכי חזק: ירייה אחת שעוברת דרך כולם.',rate:.7,dmg:165,n:1,spread:0,speed:1700,life:.95,r:9,pierce:12,kick:150,bars:[100,12,100]},
- {name:'קובלט',price:210,desc:'אקדח קליל. הכדורים שלו קופצים מהקירות.',rate:5,dmg:19,n:1,spread:.02,speed:900,life:1.5,r:7,bounce:3,bars:[58,55,80]}],
+ {name:'קובלט',price:210,desc:'אקדח קליל. הכדורים שלו קופצים מהקירות.',rate:5,dmg:19,n:1,spread:.02,speed:900,life:1.5,r:7,bounce:3,bars:[58,55,80]},
+ {name:'סייבר',price:850,desc:'הרובה של חייל הסייבר. כל פגיעה שולחת ניצוץ למפלצת הקרובה.',rate:8.5,dmg:15,n:1,spread:.02,speed:1350,life:.85,r:7,chain:1,col:'#35e8ff',bars:[78,72,92]}],
  SHARD={name:'',rate:1,dmg:22,n:1,spread:0,speed:240,life:.8,r:8,boom:75,grav:620},shotCol=(w,d)=>w.col?colOf(w.col):d;
 const POWERS=[
  {id:'clone',name:'תאום סליים',desc:'עוד גיבור נלחם לידך ויורה לבד',c:'#ffd21f',d:'#b86b00'},
@@ -788,7 +789,7 @@ const SKINS=[
  {id:'galaxy',name:'גלקסיה',bp:1,a:'#24135e',b:'#070316',c:'#7df0ff',r:.2,m:.5,camo:['#1b0f4d','#7a2bd0','#1a4fb0']},
  {id:'royal',name:'מלכותי',bp:1,a:'#4a1470',b:'#1b0629',c:'#ffd24a',r:.2,m:.7,camo:['#4a1470','#d9a52e','#2c0a45']}];
 function gun3D(i,skin='base'){ // points along +x, grip at the origin
- const g=new V.Group(),m=new V.Mesh(gunKit.geo(i),gunKit.paint(skin));m.castShadow=true;g.add(m);if(skin==='deep')hangLamp(g,i);return g}
+ const g=new V.Group(),m=new V.Mesh(gunKit.geo(i),AG[i].own&&skin==='base'?cyberKit.gun:gunKit.paint(skin));m.castShadow=true;g.add(m);if(skin==='deep')hangLamp(g,i);return g}
 const limb=(p,m,a,b,r,q=r)=>{const d=P3.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]),l=d.length(),o=add(p,new V.CylinderGeometry(q,r,l,14),m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(UP,d.normalize());return o};
 function makeRobot(){
  const h=new V.Group(),suit=mat('#20262b',.85),arm=mat('#4b565e',.42,.45),dark=mat('#12161a',.55,.4),steel=mat('#8b979f',.3,.85),glow=mat(SLIME,.3,0,1),strap=mat('#3a3226',.8);h.legs=[];
@@ -812,6 +813,7 @@ const heroImgs=[],raw=(s,A)=>new A(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).b
 const tx=(s,srgb)=>{const im=new Image(),t=new V.Texture(im);heroImgs.push(new Promise(r=>{im.onload=()=>{t.needsUpdate=true;r()};im.onerror=r}));im.src=s;t.flipY=false;t.anisotropy=8;if(srgb)t.encoding=V.sRGBEncoding;return t};
 const geoOf=D=>{const g=new V.BufferGeometry(),P=raw(D.pos,Int16Array),f=new Float32Array(P.length);for(let i=0;i<f.length;i++)f[i]=P[i]/32000*D.k;g.setAttribute('position',new V.BufferAttribute(f,3));g.setAttribute('normal',new V.BufferAttribute(raw(D.nor,Int8Array),3,true));g.setAttribute('uv',new V.BufferAttribute(raw(D.uv,Uint16Array),2,true));if(D.si){g.setAttribute('skinIndex',new V.BufferAttribute(raw(D.si,Uint8Array),4));g.setAttribute('skinWeight',new V.BufferAttribute(raw(D.sw,Uint8Array),4,true))}g.setIndex(new V.BufferAttribute(raw(D.idx,D.wide?Uint32Array:Uint16Array),1));return g};
 /* arms.js: the 30 guns of the Armory pack, one for each weapon in order. They share one stack of material tiles. A skin repaints the metal and the lights, never the shape */
+if(window.CYBER)window.ARMS.guns.push(window.CYBER.gun);else WEAPONS.pop();
 const AG=window.ARMS.guns,GK=.64,GRIP={r:[-.1,.725,.135],h:[-.12,.69,.125],p:[-.07,.745,.21],s:[-.16,.85,.1]}; // where the back hand holds: rifle, from the hip, pistol, on the shoulder
 const HOLD=AG.map(g=>({k:GK,p:GRIP[g.kind],l:g.l,boom:g.kind==='s'}));
 const gunKit=(()=>{const D=window.ARMS,Z=D.size,data=new Uint8Array(Z*Z*4*D.n),tiles=new V.DataTexture2DArray(data,Z,Z,D.n),geos={},ms={};
@@ -820,7 +822,7 @@ const gunKit=(()=>{const D=window.ARMS,Z=D.size,data=new Uint8Array(Z*Z*4*D.n),t
  heroImgs.push(Promise.all([load(D.color),load(D.rough)]).then(([a,b])=>{if(!a||!b)return;const c=document.createElement('canvas');c.width=a.width;c.height=Z;const x=c.getContext('2d',{willReadFrequently:true}),row=(im,r)=>{x.drawImage(im,0,-r*Z);return x.getImageData(0,0,a.width,Z).data};
   for(let r=0;r*D.cols<D.n;r++){const A=row(a,r),B=row(b,r);for(let q=0;q<D.cols&&r*D.cols+q<D.n;q++){let o=(r*D.cols+q)*Z*Z*4;for(let y=0;y<Z;y++)for(let i=(y*a.width+q*Z)*4,e=i+Z*4;i<e;i+=4){data[o++]=A[i];data[o++]=A[i+1];data[o++]=A[i+2];data[o++]=B[i]}}}tiles.needsUpdate=true}));
  const nm=tx(D.normal);nm.wrapS=nm.wrapT=V.RepeatWrapping;
- const geo=i=>geos[i]??=(()=>{const d=AG[i],g=geoOf(d),r=raw(d.uv,Uint16Array),u=new Float32Array(r.length),l=raw(d.ly,Uint8Array),q=new Float32Array(l.length*2);for(let k=0;k<u.length;k++)u[k]=d.us[k%2][0]+r[k]/65535*d.us[k%2][1];for(let k=0;k<l.length;k++){q[k*2]=l[k];q[k*2+1]=D.metal[l[k]]}g.setAttribute('uv',new V.BufferAttribute(u,2));g.setAttribute('ly',new V.BufferAttribute(q,2));return g})();
+ const geo=i=>geos[i]??=(()=>{const d=AG[i],g=geoOf(d),r=raw(d.uv,Uint16Array),u=new Float32Array(r.length),l=raw(d.ly,Uint8Array).map(v=>d.own?v?D.glow:0:v),q=new Float32Array(l.length*2);for(let k=0;k<u.length;k++)u[k]=d.us[k%2][0]+r[k]/65535*d.us[k%2][1];for(let k=0;k<l.length;k++){q[k*2]=l[k];q[k*2+1]=D.metal[l[k]]}g.setAttribute('uv',new V.BufferAttribute(u,2));g.setAttribute('ly',new V.BufferAttribute(q,2));if(d.wt)g.setAttribute('wt',new V.BufferAttribute(raw(d.wt,Uint8Array),4,true));return g})();
  const paint=id=>ms[id]??=(()=>{const s=SKINS.find(s=>s.id===id)||SKINS.find(s=>s.id==='base'),mode=s.id==='base'?0:s.id==='deep'?2:1,c=s.camo||[s.a,s.a,s.a],m=new V.MeshStandardMaterial({normalMap:nm,roughness:1,metalness:1,envMapIntensity:1,emissive:'#ffffff'}),u={ts:{value:tiles},nz:NZ,tm:gooTime,...(mode===1?{k1:{value:lin(c[0])},k2:{value:lin(c[1])},k3:{value:lin(c[2])},k4:{value:lin(s.c)}}:{}),...(mode===2?{sc:{value:diverKit.scales},tr:{value:diverKit.trim},...glowU}:{})};
   m.onBeforeCompile=q=>{Object.assign(q.uniforms,u);q.vertexShader='attribute vec2 ly;varying vec2 vL;varying vec3 oP,oN;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvL=ly;oP=position;oN=normal;');
    q.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray ts;varying vec2 vL;varying vec3 oP,oN;uniform float tm;'+['','uniform vec3 k1,k2,k3,k4;','uniform sampler2D sc,tr;uniform vec3 gw;'][mode]+'\n'+NOISE+q.fragmentShader
@@ -854,10 +856,10 @@ const heroKit=window.HERO&&(()=>{
 const makeHero=()=>heroKit?makeSoldier():makeRobot();
 if(!window.DIVER)SKINS.shift();
 /* cyber.js: the cyber soldier. The file came with its own skeleton; its arms hang down at rest, so the palms face the thighs (pn) */
-const cyberKit=window.CYBER&&(()=>{const D=window.CYBER,g=geoOf(D);g.setAttribute('wt',new V.BufferAttribute(raw(D.wt,Uint8Array),4,true));const mr=tx(D.rough),m=new V.MeshStandardMaterial({map:tx(D.color,1),normalMap:tx(D.normal),roughnessMap:mr,metalnessMap:mr,roughness:1,metalness:.85,normalScale:new V.Vector2(1.2,-1.2),color:new V.Color(1.45,1.47,1.52),skinning:true,envMapIntensity:1.05,emissive:'#ffffff'});
+const cyberKit=window.CYBER&&(()=>{const D=window.CYBER,g=geoOf(D);g.setAttribute('wt',new V.BufferAttribute(raw(D.wt,Uint8Array),4,true));const mk=(D,skinning,name)=>{const mr=tx(D.rough),m=new V.MeshStandardMaterial({map:tx(D.color,1),normalMap:tx(D.normal),roughnessMap:mr,metalnessMap:mr,roughness:1,metalness:.85,normalScale:new V.Vector2(1.2,-1.2),color:new V.Color(1.45,1.47,1.52),skinning,envMapIntensity:1.05,emissive:'#ffffff'});
  m.onBeforeCompile=q=>{Object.assign(q.uniforms,{tm:gooTime,...glowU});q.vertexShader='attribute vec4 wt;varying vec3 vG;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvG=wt.xyz;');
-  q.fragmentShader='uniform vec3 gw;uniform float tm;varying vec3 vG;\n'+q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat gG=clamp(vG.x+vG.y+vG.z,0.,1.);diffuseColor.rgb*=1.-gG;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance=(gw*vG.x*1.1+vec3(1.,.3,.04)*vG.y*1.05+(gw*.35+vec3(.02,.1,.55))*vG.z*1.2)*(.92+.12*sin(tm*2.));')};m.customProgramCacheKey=()=>'cyber';
- return{g,m,dy:-.012,rest:[[-.42,-.78,.47],[.2,-.96,.2]],pn:[[1,-.25,.45],[-1,-.2,.1]],palm:[[-.02,-.044,.026],[.012,-.052,.012]],
+  q.fragmentShader='uniform vec3 gw;uniform float tm;varying vec3 vG;\n'+q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat gG=clamp(vG.x+vG.y+vG.z,0.,1.);diffuseColor.rgb*=1.-gG;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance=(gw*vG.x*1.1+vec3(1.,.3,.04)*vG.y*1.05+(gw*.35+vec3(.02,.1,.55))*vG.z*1.2)*(.92+.12*sin(tm*2.));')};m.customProgramCacheKey=()=>name;return m};const m=mk(D,true,'cyber'),gun=mk(D.gun,false,'cybergun');
+ return{g,m,gun,dy:-.012,rest:[[-.42,-.78,.47],[.2,-.96,.2]],pn:[[1,-.25,.45],[-1,-.2,.1]],palm:[[-.02,-.044,.026],[.012,-.052,.012]],
   J:[[0,.54,0,-1],[0,.65,-.002,0],[-.11,.782,-.002,1],[-.162,.651,-.012,2],[.11,.782,-.002,1],[.162,.651,-.012,4],[-.054,.521,0,0],[-.098,.294,.006,6],[-.127,.073,-.006,7],[.054,.521,0,0],[.098,.294,.006,9],[.127,.073,-.006,10],[-.186,.532,.046,3],[.19,.523,.015,5]]}})();
 const OUTFITS=[...(window.CYBER?[{id:'cyber',name:'חייל הסייבר',kit:1}]:[]),...(window.DIVER?[{id:'diver',name:'צוללן המעמקים',kit:1}]:[]),{id:'base',name:'החייל'},
  {id:'sand',name:'צייד המדבר',c:['#8f7347','#dcc394','#5d452c'],g:'#ffb340'},
@@ -1401,7 +1403,7 @@ function drawLocker(){
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||state!=='lobby')return;const d=b.dataset;
  if(d.p){sel=d.p;gooTry=null;drawPass();snd('hit')}
  if(d.on){const i=d.on.indexOf('|');putOn(d.on.slice(0,i),d.on.slice(i+1));drawLobby()}
- if(d.glow){save.glow=d.glow;setGlow();for(const k in iconCache)if(k.endsWith('deep'))delete iconCache[k];delete heroPics.diver;delete heroPics.cyber;store();snd('get');const y=$('locker').scrollTop;drawLobby();$('locker').scrollTop=y}
+ if(d.glow){save.glow=d.glow;setGlow();for(const k in iconCache)if(k.endsWith('deep')||AG[+k.match(/\d+/)]?.own)delete iconCache[k];delete heroPics.diver;delete heroPics.cyber;store();snd('get');const y=$('locker').scrollTop;drawLobby();$('locker').scrollTop=y}
  if(b.id==='ptake'){take(sel);store();snd('win');drawLobby()}
  if(b.id==='pall'){for(const k of allTakes())take(k);store();snd('win');drawLobby()}
  if(b.id==='pgold'&&!save.bp.gold&&save.coins>=GOLD){save.coins-=GOLD;save.bp.gold=true;store();snd('win');drawLobby()}
