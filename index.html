@@ -108,6 +108,7 @@ dd{margin:0;height:9px;background:#000;position:relative}dd i,dd u{position:abso
 #stop div{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:24px;width:min(380px,100%);display:grid;gap:12px;text-align:center}
 #stop button{font-weight:700}
 #gl{transition:filter .9s}.dead #gl{filter:saturate(.4) contrast(1.08) brightness(.82)}
+#glows{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px}#glows button{width:38px;height:38px;min-width:0;padding:0;border-radius:50%;border:2px solid #ffffff30;background:var(--k)}#glows button.rain{background:conic-gradient(#f33,#fd3,#3f6,#3df,#63f,#f3b,#f33)}#glows button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 14px var(--k,#fff)}
 #over{position:fixed;inset:0;pointer-events:none;background:linear-gradient(270deg,#070a0cf2,#070a0ccc 30%,transparent 58%)}
 #over section{pointer-events:auto;position:absolute;right:clamp(20px,6vw,96px);top:50%;transform:translateY(-50%);width:min(430px,calc(100% - 40px))}
 #over h1{color:#fff;font-size:clamp(46px,6.4vw,84px);line-height:.95;animation:slam .5s .15s cubic-bezier(.2,1.5,.4,1) backwards}#over p{font-size:20px;font-weight:700;margin:14px 0 22px;color:var(--ink)}
@@ -183,6 +184,7 @@ dd{margin:0;height:9px;background:#000;position:relative}dd i,dd u{position:abso
 <div id="fps" hidden></div>
 <div id="set" role="dialog" aria-modal="true" aria-label="הגדרות" hidden><div><header><h2>הגדרות</h2><button id="setx">סיום</button></header><nav id="setn"></nav><div id="setc"></div></div></div>
 <script src="hero.js"></script>
+<script src="diver.js"></script>
 <script src="foes.js"></script>
 <script src="guns.js"></script>
 <script src="map.js"></script>
@@ -267,14 +269,14 @@ const KINDS={
  king:{r:92,hp:1900,v:80,col:'#e0429c',skin:'#5a1240',eye:'#ff3a3a',dark:'#33081f',pts:500}};
 
 /* ---------- state ---------- */
-let save={fp:false,best:0,max:1,w:0,mute:false,top:false,coins:0,owned:[0,1],equip:[0,1],lv:{},skins:['base'],skin:{},next:0,pow:null,goo:'lime',goos:['lime'],xp:0,day:{},gift:'',streak:0,mode:'kill',hero:'base',heroes:['base'],trail:'',trails:[],title:'',titles:[],bp:null},yaw=-Math.PI/2,pitch=.08,zoom=1;
+let save={fp:false,best:0,max:1,w:0,mute:false,top:false,coins:0,owned:[0,1],equip:[0,1],lv:{},skins:['deep','base'],skin:{},next:0,pow:null,goo:'lime',goos:['lime'],xp:0,day:{},gift:'',streak:0,mode:'kill',hero:'diver',heroes:['base','diver'],glow:'teal',trail:'',trails:[],title:'',titles:[],bp:null},yaw=-Math.PI/2,pitch=.08,zoom=1;
 try{Object.assign(save,JSON.parse(localStorage.getItem('slimeArena')||'{}'))}catch(e){}
 const KEYS={fwd:['KeyW','קדימה'],back:['KeyS','אחורה'],left:['KeyA','שמאלה'],right:['KeyD','ימינה'],jump:['Space','קפיצה'],run:['ShiftLeft','ריצה'],g1:['Digit1','נשק ראשון'],g2:['Digit2','נשק שני'],g3:['Digit3','נשק שלישי'],eyes:['KeyH','גוף ראשון או שלישי'],top:['KeyV','מבט מלמעלה'],dance:['KeyB','גלגל ריקודים'],pause:['KeyP','השהיה'],mute:['KeyM','השתקה']};
 const DEF={fov:62,sensX:1,sensY:1,sensZ:1,sensT:1,invY:false,zoomT:false,autoRun:false,assist:matchMedia('(pointer:coarse)').matches,dist:1,side:1,shake:1,bob:true,style:'cross',col:'#ffffff',size:8,gap:5,thick:2.4,dot:true,dyn:true,q:'auto',shadow:true,drops:1,bright:1,fps:false,vol:1,fx:1,music:1,level:'normal',map:1,nums:true,bars:true,keys:{}};
 let S;const readS=()=>{const d=save.set||{};S=save.set={...DEF,...d,keys:{...d.keys}}};readS();
 const LEVELS={easy:{hp:.72,v:.88,n:.75,me:3,pay:.8},normal:{hp:1,v:1,n:1,me:0,pay:1},hard:{hp:1.35,v:1.12,n:1.25,me:-1,pay:1.4},mad:{hp:1.8,v:1.25,n:1.55,me:-2,pay:2}},hard=()=>LEVELS[S.level]||LEVELS.normal;
 const keyOf=a=>S.keys[a]||KEYS[a][0],canon=c=>{for(const a in KEYS)if(keyOf(a)===c)return KEYS[a][0];for(const a in KEYS)if(KEYS[a][0]===c)return'';return c}; // the game knows only the original keys; this translates
-const skinFor=i=>save.skin[i]||'base',power=i=>1+.15*(save.lv[i]||0),pace=i=>1+.07*(save.lv[i]||0);
+const skinFor=i=>save.skin[i]||(window.DIVER?'deep':'base'),power=i=>1+.15*(save.lv[i]||0),pace=i=>1+.07*(save.lv[i]||0);
 const dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),today=()=>{const k=dayKey(new Date());if(!save.day||save.day.d!==k)save.day={d:k,kill:0,clear:0,hit:0,got:[]};return save.day};
 const store=()=>{try{localStorage.setItem('slimeArena',JSON.stringify(save))}catch(e){}};
 const freshUp=()=>({hp:6,dmg:1,rate:1,speed:1,size:1,charge:1,pow:null});
@@ -680,6 +682,7 @@ const plain=add(scene,new V.PlaneGeometry(16000,16000).rotateX(-Math.PI/2),new V
 
 /* ---------- 3D models ---------- */
 const SKINS=[
+ {id:'deep',name:'מעמקים',price:0,a:'#2a3138',b:'#6b5f4e',c:'#2ee6da',r:.45,m:.5},
  {id:'base',name:'תקן',price:0,a:'#46525c',b:'#1b2126',c:SLIME,r:.42,m:.35},
  {id:'sand',name:'מדבר',price:120,a:'#b89a6a',b:'#3a3126',c:'#ffb340',r:.7,m:.05,camo:['#8f7347','#d3b98a','#6d5535']},
  {id:'wood',name:'יער',price:160,a:'#5d6b45',b:'#22261c',c:'#c8ff5a',r:.7,m:.05,camo:['#3c4a2c','#7d8757','#2a2f20']},
@@ -692,13 +695,14 @@ const SKINS=[
  {id:'magma',name:'מגמה',bp:1,a:'#2a1512',b:'#0c0504',c:'#ff5a14',r:.4,m:.3,camo:['#1d0f0d','#ff5a14','#4a1a10']},
  {id:'galaxy',name:'גלקסיה',bp:1,a:'#24135e',b:'#070316',c:'#7df0ff',r:.2,m:.5,camo:['#1b0f4d','#7a2bd0','#1a4fb0']},
  {id:'royal',name:'מלכותי',bp:1,a:'#4a1470',b:'#1b0629',c:'#ffd24a',r:.2,m:.7,camo:['#4a1470','#d9a52e','#2c0a45']}];
-const skinSet={},skinOf=id=>skinSet[id]??=(()=>{const s=SKINS.find(s=>s.id===id)||SKINS[0],M=mat(s.a,s.r,s.m).clone();
+const skinSet={},skinOf=id=>skinSet[id]??=(()=>{if(id==='deep')return deepSet();const s=SKINS.find(s=>s.id===id)||SKINS.find(s=>s.id==='base'),M=mat(s.a,s.r,s.m).clone();
  if(s.camo){let q=7;const r=()=>(q=q*16807%2147483647)/2147483647;M.color.set('#fff');M.map=canvasTex(128,128,c=>{c.fillStyle=s.a;c.fillRect(0,0,128,128);for(let i=0;i<44;i++){c.fillStyle=s.camo[i%3];c.beginPath();const x=r()*128,y=r()*128;for(const dx of[0,-128,128])c.ellipse(x+dx,y,6+r()*13,4+r()*6,r()*3,0,T);c.fill()}})}
  return{M,S:mat(s.b,.5,.45),A:mat(s.c,.3,0,.9),steel:mat('#87939c',.28,.9)}})();
 const BASE={9:[0,.6,.95,1.05,'#8f9aa0'],10:[5,.78,1.02,1.1,'#c7b48c'],11:[1,.85,1.05,1.2,'#e0906a'],12:[5,.62,.95,1,'#b08a5e'],13:[2,.8,.82,.85,'#a9b58a'],14:[0,1,1.05,1.1,'#9fd4f2'],15:[1,.9,1.1,1.25,'#9aa6d8'],16:[1,1.05,1.25,1.75,'#d08a80'],17:[0,.72,1.05,1.3,'#d8c070'],18:[2,1,.95,1,'#c2705c'],19:[2,.88,.95,.95,'#8f78c8'],20:[5,.82,1.1,1.25,'#dcdfe6'],21:[2,.92,1.05,1.05,'#8fa39a']};
-function gun3D(i,skin='base'){ // points along +x, grip at the origin
+function gun3D(i,skin='base'){const g=gunBody(i,skin);if(skin==='deep')hangLamp(g,i);return g}
+function gunBody(i,skin='base'){ // points along +x, grip at the origin
  const Q=BASE[i];if(i===8||Q){const g=new V.Group(),{M,S,A,steel}=skinOf(skin),c=WEAPONS[i].col||SLIME,glow=mat(c,.25,0,1),goo=mat(c,.1,0,.35),glass=mat('#d8ffe8',.05,0,0,.3),dark=mat('#15191c',.45,.6);
-  if(Q){if(gunKit){const m=new V.Mesh(gunKit.geo[Q[0]],gunKit.paint(skin,skin==='base'?Q[4]:''));m.scale.set(Q[1],Q[2],Q[3]);m.castShadow=true;g.add(m)}else{const m=gun3D(Q[0],skin);m.scale.set(Q[1],Q[2],Q[3]);g.add(m)}}
+  if(Q){if(gunKit){const m=new V.Mesh(gunKit.geo[Q[0]],gunKit.paint(skin,skin==='base'?Q[4]:''));m.scale.set(Q[1],Q[2],Q[3]);m.castShadow=true;g.add(m)}else{const m=gunBody(Q[0],skin);m.scale.set(Q[1],Q[2],Q[3]);g.add(m)}}
   if(i===8){slab(g,M,6,1,0,30,8,6.4,2,1);slab(g,S,5,-3,0,26,5,5.6,2,1);const o=slab(g,S,-3,-15,0,8,14,5.4,2,1);o.rotation.z=-.22;tor(g,S,5,-5,0,4).scale.z*=.5;pipe(g,steel,23,5,0,2.2,6);pipe(g,dark,26.4,5,0,3,3);for(let k=0;k<5;k++)bar(g,S,-6+k*2,5.4,0,1,6,7);bar(g,A,8,9.4,0,10,1,1.6);bar(g,glow,10,3,0,12,1.4,7);bar(g,dark,-7,9.8,0,2,2.4,4);bar(g,dark,19,9.6,0,1.6,2,1.4);cyl(g,goo,14,-5,0,2.6,7);cyl(g,glass,14,-5,0,3.3,8,false)}
   if(i===9){const o=slab(g,S,5,-21,0,6,20,4.6,1.6,.8);o.rotation.z=.08;slab(g,goo,5,-16,0,3.6,12,5,1,.6);pipe(g,dark,38,8,0,3.2,8)}
   if(i===10){const o=slab(g,dark,11,-16,0,8,17,5,2,1);o.rotation.z=.28;slab(g,S,30,-7,0,5,9,4.4,2,1);bar(g,glow,24,9.5,0,20,1.2,8.2);for(let k=0;k<7;k++)bar(g,dark,8+k*4,14.2,0,2,1.6,4)}
@@ -753,15 +757,38 @@ const HOLD={ // k size, p where the grip sits (hero units, chest-high), l where 
  0:{k:.56,p:[-.1,.725,.14],l:[17,2]},1:{k:.56,p:[-.1,.725,.135],l:[17,2.4]},2:{k:.54,p:[-.16,.85,.12],l:[14,-1]},3:{k:.54,p:[-.1,.71,.13],l:[17,-7]},4:{k:.54,p:[-.1,.71,.13],l:[17,-6]},5:{k:.56,p:[-.1,.735,.145],l:[16,-1]},6:{k:.54,p:[-.13,.64,.12],l:[14,-9]},7:{k:.54,p:[-.1,.72,.13],l:[17,-8]},8:{k:.5,p:[-.07,.745,.21],l:[3,-9]}};
 for(const i in BASE){const h=HOLD[BASE[i][0]];HOLD[i]={...h,l:[h.l[0]*BASE[i][1],h.l[1]]}}
 const gunKit=window.GUNS&&(()=>{const D=window.GUNS,geo={},mr=tx(D.rough),map=tx(D.color,1),nm=tx(D.normal),ms={};for(const i of[0,1,2,5])geo[i]=geoOf(D[i]);
- const paint=(id,tint='')=>ms[id+tint]??=(()=>{const s=SKINS.find(s=>s.id===id)||SKINS[0],m=new V.MeshStandardMaterial({map,normalMap:nm,roughnessMap:mr,metalnessMap:mr,roughness:id==='base'||s.camo?1:.7,metalness:.8,envMapIntensity:1.1,...(tint?{color:lin(tint).multiplyScalar(1.5)}:{})}),c=s.camo||[s.a,s.a,s.a],u={k1:{value:lin(c[0])},k2:{value:lin(c[1])},k3:{value:lin(c[2])},k4:{value:lin(s.c)}};
+ const paint=(id,tint='')=>ms[id+tint]??=(()=>{if(id==='deep')return deepPaint({map,normalMap:nm,roughnessMap:mr,metalnessMap:mr});const s=SKINS.find(s=>s.id===id)||SKINS.find(s=>s.id==='base'),m=new V.MeshStandardMaterial({map,normalMap:nm,roughnessMap:mr,metalnessMap:mr,roughness:id==='base'||s.camo?1:.7,metalness:.8,envMapIntensity:1.1,...(tint?{color:lin(tint).multiplyScalar(1.5)}:{})}),c=s.camo||[s.a,s.a,s.a],u={k1:{value:lin(c[0])},k2:{value:lin(c[1])},k3:{value:lin(c[2])},k4:{value:lin(s.c)}};
   m.onBeforeCompile=q=>{Object.assign(q.uniforms,u,{nz:NZ});q.vertexShader='varying vec3 oP;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\noP=position;');q.fragmentShader='varying vec3 oP;uniform vec3 k1,k2,k3,k4;\n'+NOISE+q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nvec3 gc=diffuseColor.rgb;float gn=smoothstep(.04,.2,gc.g-max(gc.r,gc.b)),lm=dot(gc,vec3(.3,.59,.11));'+(id==='base'?'gc=mix(gc,gc*1.25,1.-gn);':'float cn=n3(oP*vec3(.22,.3,.3));vec3 kk=mix(k1,mix(k2,k3,step(.55,cn)),step(.42,cn));gc=mix(kk*clamp(lm*5.+.12,.12,1.5),k4*(lm*1.6+.1),gn);')+'diffuseColor.rgb=gc;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gc*gn*.45;')};m.customProgramCacheKey=()=>'gun'+(id==='base');return m})();
  return{geo,paint}})();
+/* diver.js: the deep diver. One material draws the whole suit: scales, dark metal, worn trim and leather are mixed by a weight on each vertex, and one map holds everything that glows */
+const GLOWS=[['teal','טורקיז','#2ee6da'],['blue','כחול','#2b6bff'],['violet','סגול','#9b45ff'],['pink','ורוד','#ff3fb4'],['red','אדום','#ff2a2a'],['orange','כתום','#ff7a1a'],['gold','זהב','#ffc52e'],['green','ירוק','#3dff5a'],['white','לבן','#ffffff'],['rain','קשת','']];
+const glowU={gw:{value:new V.Color()}},glowLit=new V.MeshStandardMaterial({color:'#04080a',roughness:.25,emissive:'#ffffff'});
+function putGlow(c){const m=Math.max(c.r,c.g,c.b,.01);c.multiplyScalar(1/m);const l=.2126*c.r+.7152*c.g+.0722*c.b;c.multiplyScalar(clamp((.5/l)**.35,.85,1.6));glowU.gw.value.copy(c);glowLit.emissive.copy(c).multiply(c)}
+function setGlow(){const g=GLOWS.find(g=>g[0]===save.glow)||GLOWS[0];putGlow(lin(g[2]||'#2ee6da'))}
+const diverKit=window.DIVER&&(()=>{const D=window.DIVER,wrap=t=>{t.wrapS=t.wrapT=V.RepeatWrapping;return t},scales=wrap(tx(D.scales,1)),scalesN=wrap(tx(D.scalesN)),glow=tx(D.glow),U={mA:{value:wrap(tx(D.metal))},mB:{value:wrap(tx(D.trim))},mC:{value:wrap(tx(D.leather))},nB:{value:wrap(tx(D.metalN))},em:{value:glow},tm:gooTime,...glowU};
+ const geo=d=>{const g=geoOf(d),r=raw(d.uv,Uint16Array),u=new Float32Array(r.length);for(let i=0;i<u.length;i++)u[i]=d.us[i%2][0]+r[i]/65535*d.us[i%2][1];g.setAttribute('uv',new V.BufferAttribute(u,2));g.setAttribute('cr',new V.BufferAttribute(raw(d.cr,Uint16Array),2,true));g.setAttribute('wt',new V.BufferAttribute(raw(d.wt,Uint8Array),4,true));return g};
+ const suit=skinning=>{const m=new V.MeshStandardMaterial({map:scales,normalMap:scalesN,normalScale:new V.Vector2(1,-1),side:V.DoubleSide,skinning,envMapIntensity:.8,emissive:'#ffffff'});m.onBeforeCompile=q=>{Object.assign(q.uniforms,U);
+  q.vertexShader='attribute vec2 cr;attribute vec4 wt;varying vec2 vC;varying vec4 vW;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvC=cr;vW=wt;');
+  q.fragmentShader='uniform sampler2D mA,mB,mC,nB,em;uniform vec3 gw;uniform float tm;varying vec2 vC;varying vec4 vW;\n'+q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat gG=1.-clamp(dot(vW,vec4(1.)),0.,1.);diffuseColor.rgb=(diffuseColor.rgb*vW.x*.8+sRGBToLinear(texture2D(mA,vUv)).rgb*vW.y*.8+sRGBToLinear(texture2D(mB,vUv)).rgb*vW.z*.72+sRGBToLinear(texture2D(mC,vUv)).rgb*vW.w*1.1+.01*gG);')
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=dot(vW,vec4(.48,.42,.42,.55))+gG*.08;').replace('#include <metalnessmap_fragment>','float metalnessFactor=dot(vW,vec4(.4,.7,.75,.1));')
+   .replace('#include <normal_fragment_maps>',V.ShaderChunk.normal_fragment_maps.replace('texture2D( normalMap, vUv ).xyz','mix(texture2D(nB,vUv).xyz,texture2D(normalMap,vUv).xyz,vW.x)'))
+   .replace('#include <emissivemap_fragment>','vec2 ge=texture2D(em,vC).rg;totalEmissiveRadiance=(gw*gw*ge.g*(1.+ge.g)*.62+ge.r*.16)*(vW.x*(2.+.35*sin(tm*1.7))+gG*1.25);')};m.customProgramCacheKey=()=>'suit';return m};
+ return{g:geo(D.body),m:suit(true),still:suit(false),lamp:geo(D.lamp),port:geo(D.port),scales,scalesN,trim:U.mB.value,metal:U.mA.value,dy:-.025,
+  J:[[0,.53,0,-1],[0,.6,-.01,0],[-.13,.775,-.006,1],[-.28,.770,-.006,2],[.13,.775,-.006,1],[.28,.770,-.006,4],[-.074,.505,0,0],[-.087,.312,0,6],[-.114,.075,-.012,7],[.074,.505,0,0],[.087,.312,0,9],[.114,.075,-.012,10],[-.405,.768,0,3],[.405,.768,0,5]],rest:[[-.98,-.16,.05],[.98,-.16,.05]],palm:[[-.032,-.014,.004],[.032,-.014,.004]]}})();
+/* the same suit on the guns: scales on the body, glowing cracks, the lantern hanging from the side */
+const deepPaint=o=>{const m=new V.MeshStandardMaterial({...o,roughness:.8,metalness:.65,envMapIntensity:.85}),u={sc:{value:diverKit.scales},tr:{value:diverKit.trim},nz:NZ,tm:gooTime,...glowU};m.onBeforeCompile=q=>{Object.assign(q.uniforms,u);q.vertexShader='varying vec3 oP,oN;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\noP=position;oN=normal;');
+ q.fragmentShader='varying vec3 oP,oN;uniform sampler2D sc,tr;uniform vec3 gw;uniform float tm;\n'+NOISE+q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nvec3 gc=diffuseColor.rgb;float gn=smoothstep(.04,.2,gc.g-max(gc.r,gc.b)),lm=dot(gc,vec3(.3,.59,.11));vec3 aN=abs(oN);vec2 pu=aN.y>.7?oP.xz:aN.x>.7?oP.zy:oP.xy;float tk=smoothstep(.6,.64,n3(oP*vec3(.13,.17,.17)+3.));vec3 sA=sRGBToLinear(texture2D(sc,pu.yx*vec2(.05,.05))).rgb*1.25,sB=sRGBToLinear(texture2D(tr,pu*.045)).rgb*.8;float ck=n3(oP*vec3(.16,.2,.2)+9.),cl=smoothstep(.035,.008,abs(ck-.5))*step(.47,n3(oP*.09+21.))*(1.-gn);gc=mix(sA,sB,tk)*clamp(lm*4.+.35,.4,1.35);diffuseColor.rgb=mix(gc,vec3(.01),gn);')
+  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gw*gw*(gn*(lm*2.+.3)+cl*(1.5+.3*sin(tm*1.7)));')};m.customProgramCacheKey=()=>'deep';return m};
+const deepSet=()=>({M:new V.MeshStandardMaterial({map:diverKit.scales,normalMap:diverKit.scalesN,color:new V.Color(1.1,1.1,1.1),roughness:.48,metalness:.45,envMapIntensity:.85}),S:new V.MeshStandardMaterial({map:diverKit.metal,color:lin('#5a5f66'),roughness:.45,metalness:.7}),A:glowLit,steel:new V.MeshStandardMaterial({map:diverKit.trim,color:lin('#e0d2bc'),roughness:.42,metalness:.8})});
+const LAMP={0:[12,-3,-5.5],1:[12,-3,-6],2:[14,-6,-8],3:[8,-7,-7],4:[8,-7,-7],5:[10,-4,-5],6:[14,-9,-8],7:[10,-9,-7],8:[13,-4,-5]};
+function hangLamp(g,i){const b=BASE[i],p=LAMP[b?b[0]:i],k=b?b[1]:1,l=new V.Mesh(diverKit.lamp,diverKit.still);l.scale.setScalar(82);l.position.set(p[0]*k,p[1]-4,p[2]);l.castShadow=true;g.add(l)}
 const heroKit=window.HERO&&(()=>{
  const D=window.HERO,g=geoOf({...D,k:1}),mr=tx(D.rough),P=g.attributes.position,I=g.attributes.skinIndex,Q=g.attributes.skinWeight;
  for(let i=0;i<P.count;i++){const x=P.getX(i),f=clamp((Math.abs(x)-.325)/.06,0,1);if(!f||Q.getX(i)<250)continue;const b=I.getX(i);if(b!==3&&b!==5)continue;I.setY(i,b===3?12:13);Q.setXYZW(i,255*(1-f),255*f,0,0)}
- return{g,m:new V.MeshStandardMaterial({map:tx(D.color,1),roughnessMap:mr,metalnessMap:mr,normalMap:tx(D.normal),emissiveMap:tx(D.glow,1),emissive:new V.Color(1.6,1.6,1.6),normalScale:new V.Vector2(1.5,-1.5),roughness:1.45,color:lin('#c6ccce'),skinning:true,envMapIntensity:.7})}})();
+ return{J:JOINTS,dy:0,rest:[[-.73,-.03,.68],[.8,-.03,.6]],palm:[[-.055,-.008,.032],[.055,-.008,.03]],g,m:new V.MeshStandardMaterial({map:tx(D.color,1),roughnessMap:mr,metalnessMap:mr,normalMap:tx(D.normal),emissiveMap:tx(D.glow,1),emissive:new V.Color(1.6,1.6,1.6),normalScale:new V.Vector2(1.5,-1.5),roughness:1.45,color:lin('#c6ccce'),skinning:true,envMapIntensity:.7})}})();
 const makeHero=()=>heroKit?makeSoldier():makeRobot();
-const OUTFITS=[{id:'base',name:'החייל'},
+if(!window.DIVER)SKINS.shift();
+const OUTFITS=[...(window.DIVER?[{id:'diver',name:'צוללן המעמקים',kit:1}]:[]),{id:'base',name:'החייל'},
  {id:'sand',name:'צייד המדבר',c:['#8f7347','#dcc394','#5d452c'],g:'#ffb340'},
  {id:'snow',name:'צלף הקרח',c:['#93aabb','#ffffff','#6d8799'],g:'#5fd8ff'},
  {id:'slimy',name:'איש הסליים',c:['#4f9a12','#a6f01e','#2c5f08'],g:'#e4ff7a',rim:'#a6f01e',flow:'#c8ff3a',acc:'goo'},
@@ -781,7 +808,7 @@ function accessory(kind){ // hung on the chest bone; units are the hero's, 72 ta
  if(kind==='crown')crown(70.6,6);
  if(kind==='royal'){crown(70.6,6);for(const s of[-1,1])for(let i=0;i<5;i++){const a=.25+i*.3,l=30-i*3.6,o=add(g,new V.ConeGeometry(2.6,l,4),mat(i%2?'#ffc83a':'#8a35d8',.25,.4,.25),s*(8+Math.cos(a)*l*.5),Y(48+Math.sin(a)*l*.5),-9-i*.5);o.scale.z=.3;o.rotation.z=s*(a-Math.PI/2)}}
  return g}
-function dressUp(h,id){if(!h.bones||h.worn===id)return;h.worn=id;h.skinMesh.material=wearMat(id);if(h.acc){h.bones[1].remove(h.acc);h.acc=null}const o=OUTFITS.find(o=>o.id===id);if(o&&o.acc&&!h.bare){h.acc=accessory(o.acc);h.acc.scale.setScalar(1/72);h.bones[1].add(h.acc)}}
+function dressUp(h,id){if(!h.bones||h.worn===id)return;h.worn=id;const dv=id==='diver'&&diverKit;h.wear(dv||heroKit);h.skinMesh.material=dv?dv.m:wearMat(id);if(h.acc){h.bones[1].remove(h.acc);h.acc=null}const o=OUTFITS.find(o=>o.id===id);if(o&&o.acc&&!h.bare){h.acc=accessory(o.acc);h.acc.scale.setScalar(1/72);h.bones[1].add(h.acc)}}
 const dressAll=()=>{arms.bare=true;for(const h of[hero,twin,arms])dressUp(h,save.hero)};
 const HS=72;
 /* Dances: f(beat) returns where the body goes. p hips offset, pr hips turn, c chest turn, hr/hl right and left wrist, fr/fl ankles (hero is 1 unit tall, faces +z, right side is -x) */
@@ -810,14 +837,15 @@ $('wheel').addEventListener('pointerover',e=>{const b=e.target.closest('[data-da
 function makeSoldier(){
  const h=new V.Group(),rig=new V.Group(),bones=JOINTS.map(([x,y,z,p])=>{const b=new V.Bone();b.rest=new V.Vector3(x,y,z);return b});h.add(rig);rig.scale.setScalar(HS);rig.rotation.y=Math.PI/2;
  JOINTS.forEach((j,i)=>{const b=bones[i],p=bones[j[3]];b.position.copy(b.rest);if(p){b.position.sub(p.rest);p.add(b)}});
- const m=new V.SkinnedMesh(heroKit.g,heroKit.m);h.skinMesh=m;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;rig.add(m);m.add(bones[0]);rig.updateMatrixWorld(true);m.bind(new V.Skeleton(bones));
+ const m=new V.SkinnedMesh(heroKit.g,heroKit.m);h.skinMesh=m;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;rig.add(m);m.add(bones[0]);rig.updateMatrixWorld(true);m.bind(new V.Skeleton(bones));h.kit=heroKit;h.dy=0;
+ h.wear=kit=>{if(h.kit===kit)return;h.kit=kit;h.dy=kit.dy;kit.J.forEach(([x,y,z,p],i)=>{const b=bones[i];b.rest.set(x,y,z);b.position.copy(b.rest);if(p>=0)b.position.sub(bones[p].rest);b.quaternion.identity()});h.updateWorldMatrix(true,true);m.skeleton.dispose();m.geometry=h.cut?h.cut(kit.g):kit.g;m.bind(new V.Skeleton(bones));grips();if(h.shift)h.shift()};
  h.mount=new V.Group();bones[1].add(h.mount); // the gun rides on the chest, the hands reach for it
  h.hold=(i,skin='base')=>{const k=i+skin;if(h.held===k)return;h.held=k;h.gunId=i;h.mount.clear();h.mount.scale.setScalar(HOLD[i].k/HS);h.mount.add(gun3D(i,skin))};
  h.twist=.5;h.bones=bones;h.juice=new V.Object3D();
  const v=()=>new V.Vector3(),a=v(),b=v(),c=v(),d=v(),q=new V.Quaternion(),chestInv=new V.Quaternion(),wq=new V.Quaternion(),tilt=new V.Quaternion(),qa=new V.Quaternion(),qb=new V.Quaternion(),qc=new V.Quaternion(),pole=v();
  const basis=(f,n)=>{const F=v().set(...f).normalize(),N=v().set(...n);N.addScaledVector(F,-N.dot(F)).normalize();return new V.Quaternion().setFromRotationMatrix(new V.Matrix4().makeBasis(F,N,v().crossVectors(F,N)))};
- const grab=(rf,f,n)=>basis(f,n).multiply(basis(rf,[0,-1,0]).invert()),REST=[-.73,-.03,.68],RESTL=[.8,-.03,.6];
- const HR=grab(REST,[.3,-.12,.95],[.95,-.1,-.3]),HL=grab(RESTL,[-.72,.25,.62],[.1,1,-.1]),HRT=grab(REST,[.5,.35,.8],[.9,.1,-.5]); // back hand, front hand, and the bazooka's back hand
+ const grab=(rf,f,n)=>basis(f,n).multiply(basis(rf,[0,-1,0]).invert()),HR=new V.Quaternion(),HL=new V.Quaternion(),HRT=new V.Quaternion();let pR,pL;
+ const grips=()=>{const[RS,LS]=h.kit.rest;[pR,pL]=h.kit.palm;HR.copy(grab(RS,[.3,-.12,.95],[.95,-.1,-.3]));HL.copy(grab(LS,[-.72,.25,.62],[.1,1,-.1]));HRT.copy(grab(RS,[.5,.35,.8],[.9,.1,-.5]))};grips(); // back hand, front hand, and the bazooka's back hand
  // two-bone reach to the wrist, solved in the chest's own space; the palm centre lands on the target
  const reach=(up,lo,wr,target,Q,palm,px,py,pz)=>{const U=bones[up],L=bones[lo],w=bones[wr],s=U.position,l1=L.position.length(),l2=w.position.length();wq.copy(chestInv).multiply(Q);a.copy(target).sub(d.set(...palm).applyQuaternion(wq)).sub(s);const r=clamp(a.length(),.06,(l1+l2)*.985);a.normalize();const co=clamp((l1*l1+r*r-l2*l2)/(2*l1*r),-1,1),si=Math.sqrt(1-co*co);pole.set(px,py,pz);pole.addScaledVector(a,-pole.dot(a)).normalize();b.copy(a).multiplyScalar(co*l1).addScaledVector(pole,si*l1);
   c.copy(L.position).normalize();U.quaternion.setFromUnitVectors(c,d.copy(b).normalize());a.multiplyScalar(r).sub(b).normalize();c.copy(w.position).normalize();q.setFromUnitVectors(c,a);L.quaternion.copy(U.quaternion).invert().multiply(q);w.quaternion.copy(q).invert().multiply(wq)};
@@ -828,12 +856,12 @@ function makeSoldier(){
   const ch=bones[1];ch.rotation.set(.1*run+.03+Math.sin(now*1.7)*.008-kick*.05,-turn*.75-t-s*.07*run*back,0);
   for(const[i,g]of[[6,1],[9,-1]]){const w=s*g*back,lift=Math.max(0,k*g*back);bones[i].rotation.set(-w*.78*run-(air?(g>0?.75:.1):0)-(1-run)*(g>0?-.06:.16),0,(1-run)*g*-.05);bones[i+1].rotation.x=(.18+lift*1.25)*run+(air?(g>0?1.15:.55):0)+(1-run)*.13;bones[i+2].rotation.x=-(.1+w*.2)*run+(air?.3:0)-(1-run)*(g>0?.13:-.04)}
   // gun: straight ahead of the hero whatever the chest does
-  ch.rotation.x-=el*.4;q.setFromEuler(ch.rotation).invert();chestInv.copy(q);tilt.setFromAxisAngle(X1,-el);qa.copy(tilt).multiply(HR);qb.copy(tilt).multiply(HRT);qc.copy(tilt).multiply(HL);const G=HOLD[h.gunId||0],u=G.k/HS,bob=Math.abs(k)*.006*run-Math.sin(el)*.07,px=G.p[0]+aim*.02,py=G.p[1]+aim*(h.gunId===2||BASE[h.gunId]&&BASE[h.gunId][0]===2?0:.045)-bob,pz=G.p[2]-kick*.03;
+  ch.rotation.x-=el*.4;q.setFromEuler(ch.rotation).invert();chestInv.copy(q);tilt.setFromAxisAngle(X1,-el);qa.copy(tilt).multiply(HR);qb.copy(tilt).multiply(HRT);qc.copy(tilt).multiply(HL);const G=HOLD[h.gunId||0],u=G.k/HS,bob=Math.abs(k)*.006*run-Math.sin(el)*.07,px=G.p[0]+aim*.02,py=G.p[1]+h.dy+aim*(h.gunId===2||BASE[h.gunId]&&BASE[h.gunId][0]===2?0:.045)-bob,pz=G.p[2]-kick*.03;
   gp.set(px,py,pz).sub(ch.rest).applyQuaternion(chestInv);h.mount.position.copy(gp);h.mount.quaternion.copy(chestInv).multiply(tilt).multiply(d2.setFromEuler(e2.set(0,-Math.PI/2,0)));
   // back hand on the grip, front hand under the barrel
   const own=gunKit&&(gunKit.geo[h.gunId]||BASE[h.gunId]),boom=h.gunId===2||!!BASE[h.gunId]&&BASE[h.gunId][0]===2;
-  lp.set(px-.016,py-(own?0:7*u),pz-.004).sub(ch.rest).applyQuaternion(chestInv);reach(2,3,12,lp,boom?qb:qa,[-.055,-.008,.032],-.75,-.8,-.25);
-  lp.set(.006,G.l[1]*u+.002,G.l[0]*u).applyQuaternion(tilt);lp.x+=px;lp.y+=py;lp.z+=pz;lp.sub(ch.rest).applyQuaternion(chestInv);reach(4,5,13,lp,qc,[.055,-.008,.03],.7,-.85,.1)};
+  lp.set(px-.016,py-(own?0:7*u),pz-.004).sub(ch.rest).applyQuaternion(chestInv);reach(2,3,12,lp,boom?qb:qa,pR,-.75,-.8,-.25);
+  lp.set(.006,G.l[1]*u+.002,G.l[0]*u).applyQuaternion(tilt);lp.x+=px;lp.y+=py;lp.z+=pz;lp.sub(ch.rest).applyQuaternion(chestInv);reach(4,5,13,lp,qc,pL,.7,-.85,.1)};
  // dancing: feet and hands are given as points around the hero, the joints follow
  const pq=new V.Quaternion(),cq=new V.Quaternion(),uq=new V.Quaternion(),root=v(),cp=v(),old=bones.map(()=>new V.Quaternion());
  const limb=(U,L,E,ppos,pquat,target,px,py,pz,flat)=>{const u=bones[U],l=bones[L],e=bones[E],l1=l.position.length(),l2=e.position.length();a.copy(target).sub(b.copy(u.position).applyQuaternion(pquat).add(ppos));const r=clamp(a.length(),.07,(l1+l2)*.99);a.normalize();const co=clamp((l1*l1+r*r-l2*l2)/(2*l1*r),-1,1),si=Math.sqrt(1-co*co);pole.set(px,py,pz);pole.addScaledVector(a,-pole.dot(a)).normalize();b.copy(a).multiplyScalar(co*l1).addScaledVector(pole,si*l1);
@@ -981,7 +1009,7 @@ const Y3=new V.Vector3(),putG=(m,x,y,z,dx,dy,dz,sx,sy,sz,tail,wob,q,c)=>{const i
 const doneG=m=>{m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=m.geometry.attributes.gk.needsUpdate=true};
 const gooM=gooInst(760),orbGoo=mat(SLIME,.08,0,.35).clone(),iceCol=lin('#8fe3ff'),colOf=c=>COL[c]??=lin(c);
 const GOOS=[{id:'lime',name:'ירוק',c:SLIME,price:0},{id:'sky',name:'כחול',c:'#12a8ff',price:60},{id:'pink',name:'ורוד',c:'#ff3fa4',price:60},{id:'fire',name:'כתום',c:'#ff7a12',price:90},{id:'violet',name:'סגול',c:'#9147ff',price:90},{id:'gold',name:'זהב',c:'#ffc21a',price:150},{id:'rain',name:'קשת',c:'conic-gradient(#ff3f4e,#ffc21a,#a6f01e,#12a8ff,#9147ff,#ff3f4e)',price:300},{id:'frost',name:'קרח',c:'#a8f2ff',bp:1},{id:'ruby',name:'אודם',c:'#ff1f2e',bp:1},{id:'void',name:'חלל',c:'#4a22c8',bp:1}];
-let gooTry=null;const tintGoo=now=>{gooTime.value=now;const id=state==='lobby'&&gooTry||save.goo,k=GOOS.find(k=>k.id===id)||GOOS[0];if(id==='rain')gooCol.setHSL(now*.12%1,1,.5).convertSRGBToLinear();else gooCol.copy(colOf(k.c));orbGoo.color.copy(gooCol);orbGoo.emissive.copy(gooCol);tankGoo.color.copy(gooCol);tankGoo.emissive.copy(gooCol)};
+const rainC=new V.Color();let gooTry=null;const tintGoo=now=>{gooTime.value=now;if(save.glow==='rain')putGlow(rainC.setHSL(now*.07%1,.95,.5).convertSRGBToLinear());const id=state==='lobby'&&gooTry||save.goo,k=GOOS.find(k=>k.id===id)||GOOS[0];if(id==='rain')gooCol.setHSL(now*.12%1,1,.5).convertSRGBToLinear();else gooCol.copy(colOf(k.c));orbGoo.color.copy(gooCol);orbGoo.emissive.copy(gooCol);tankGoo.color.copy(gooCol);tankGoo.emissive.copy(gooCol)};
 const tankGoo=mat(SLIME,.12,0,.4,.42).clone();
 const eggM=inst(SPH,wm(),40,false),COL={};
 const ICE=mat('#8fe3ff',.06,.1,.18),twin=makeHero();twin.scale.setScalar(.82);scene.add(twin);
@@ -1101,14 +1129,14 @@ function takeAim(){ // follow the crosshair into the world, then point the gun a
  if(S.assist&&!hit){let best=touch?.17:.09;for(const e of foes){const d=dist(e,me);if(d>720)continue;let o=Math.atan2(e.y-me.y,e.x-me.x)-yaw;o=Math.abs(Math.atan2(Math.sin(o),Math.cos(o)))-Math.asin(Math.min(.9,e.r/Math.max(d,e.r+1)))*.6;if(o<best&&Math.abs(pitch+Math.atan2(e.z-me.z,d))<.5&&sees(me,e)){best=o;hit=e;X=e.x;Z=e.y;Y=e.z+tall(e)*.55}}} // fingers get a little help
  me.lock=!!hit;const ax=X-me.x,az=Z-me.y,h=Math.hypot(ax,az);if(h<40||ax*Math.cos(yaw)+az*Math.sin(yaw)<=0){me.a=yaw;me.el=-pitch}else{me.a=Math.atan2(az,ax);me.el=Math.atan2(Y-g,Math.max(12,h-34))}}
 /* first person: only the hero's own arms and gun, hung in front of the eyes */
-const mine=new V.Group(),arms=(()=>{const h=makeHero();if(!h.dance)return h;h.traverse(o=>{if(o.isSkinnedMesh){const g=o.geometry.clone(),I=g.index.array,a=g.attributes.skinIndex,w=g.attributes.skinWeight,out=[],arm=i=>{let s=0;for(const[b,q]of[[a.getX(i),w.getX(i)],[a.getY(i),w.getY(i)],[a.getZ(i),w.getZ(i)],[a.getW(i),w.getW(i)]])if((b>1&&b<6)||b>11)s+=q;return s>215};for(let t=0;t<I.length;t+=3)if(arm(I[t])&&arm(I[t+1])&&arm(I[t+2]))out.push(I[t],I[t+1],I[t+2]);g.setIndex(out);o.geometry=g}});h.bones[4].position.y-=.15;h.bones[4].position.x-=.03;h.bones[2].position.y-=.15;h.low=h.bones[4].position.y;return h})();
+const mine=new V.Group(),arms=(()=>{const h=makeHero();if(!h.dance)return h;const cuts=new Map();h.cut=src=>{if(cuts.has(src))return cuts.get(src);const g=src.clone(),I=g.index.array,a=g.attributes.skinIndex,w=g.attributes.skinWeight,out=[],arm=i=>{let s=0;for(const[b,q]of[[a.getX(i),w.getX(i)],[a.getY(i),w.getY(i)],[a.getZ(i),w.getZ(i)],[a.getW(i),w.getW(i)]])if((b>1&&b<6)||b>11)s+=q;return s>215};for(let t=0;t<I.length;t+=3)if(arm(I[t])&&arm(I[t+1])&&arm(I[t+2]))out.push(I[t],I[t+1],I[t+2]);g.setIndex(out);cuts.set(src,g);return g};h.shift=()=>{h.bones[4].position.y-=.15;h.bones[4].position.x-=.03;h.bones[2].position.y-=.15;h.low=h.bones[4].position.y};h.skinMesh.geometry=h.cut(heroKit.g);h.shift();return h})();
 arms.rotation.y=Math.PI/2;mine.add(arms);mine.visible=false;const handS=new V.Scene(),handC=new V.PerspectiveCamera(56,1,.4,200);{handS.environment=scene.environment;const l=new V.DirectionalLight('#fff',.75);l.position.set(-30,60,20);handS.add(mine,l,new V.HemisphereLight('#cfe0ea','#30382a',.25))}
 const drawArms=()=>{if(!mine.visible)return;handC.aspect=eye.aspect;handC.fov=vw<vh?70:56;handC.updateProjectionMatrix();gl.autoClear=false;gl.clearDepth();const ex=gl.toneMappingExposure;gl.toneMappingExposure=ex*.55;gl.render(handS,handC);gl.toneMappingExposure=ex;gl.autoClear=true};
 const SIGHT=[9.5,8.1,11,9.5,10,8,9,9.5,9];for(const i in BASE)SIGHT[i]=SIGHT[BASE[i][0]]+(i==18?7:i==17||i==14?3:1);
 function showArms(){
  mine.visible=inEyes()&&(state==='play'||state==='pause')&&!(ads*(wep===5?1:0)>.55);if(!mine.visible)return;
  arms.hold(wep,skinFor(wep));if(arms.bones)arms.bones[2].position.y=arms.bones[4].position.y=arms.low+HOLD[wep].p[1]-.725;arms.pose({kick:me.kick||0,now:performance.now()/1000});arms.traverse(o=>{o.castShadow=false});
- const G=HOLD[wep],gx=-G.p[0]*HS,gy=G.p[1]*HS,gz=G.p[2]*HS,mv=calm||!S.bob?0:(me.mv||0)*(1-ads*.8),sx=Math.cos(me.step)*.7*mv,sy=Math.abs(Math.sin(me.step))*.6*mv,X=9-ads*8.6,Y=-10.5*(1-ads)-(SIGHT[wep]+.9)*ads,Z=-19+ads*2;
+ const G=HOLD[wep],gx=-G.p[0]*HS,gy=(G.p[1]+(arms.dy||0))*HS,gz=G.p[2]*HS,mv=calm||!S.bob?0:(me.mv||0)*(1-ads*.8),sx=Math.cos(me.step)*.7*mv,sy=Math.abs(Math.sin(me.step))*.6*mv,X=9-ads*8.6,Y=-10.5*(1-ads)-(SIGHT[wep]+.9)*ads,Z=-19+ads*2;
  arms.position.set(X-gx+sx,Y-gy-sy+(me.air?-.8:0),Z+gz+(me.kick||0)*1.2)}
 function overView(dt){ // the arena goes on without you: monsters gather round, slime runs down the screen
  for(const e of foes){e.ph+=dt*(dist(e,me)>e.r+60?7:3);const a=Math.atan2(me.y-e.y,me.x-e.x);e.look=a;if(dist(e,me)>e.r+58&&sees(e,me)){e.x+=Math.cos(a)*e.v*.45*dt;e.y+=Math.sin(a)*e.v*.45*dt;push(e,e.r*.85,e.z)}}
@@ -1165,9 +1193,9 @@ function poster(now){ // the picture behind the menus: the chosen arena, hero an
  eye.position.set(cx+8+Math.cos(a)*D*.96,34+D*.25,cz+Math.sin(a)*D*.96);eye.lookAt(cx+8,33,cz);eye.setViewOffset(vw,vh,(vw-rw)/2,vh/2-mid,vw,vh);light(cx,cz);
 }
 const shootIcon=(o,w,h,p,l,f)=>{gl.setPixelRatio(1);gl.setSize(w,h,false);gl.setClearColor(0,0);const s=new V.Scene(),c=new V.PerspectiveCamera(f,w/h,1,900),k=new V.DirectionalLight('#fff',1);s.environment=scene.environment;k.position.set(40,90,70);c.position.set(...p);c.lookAt(...l);s.add(k,new V.AmbientLight('#fff',.3),o);gl.render(s,c);return gl.domElement.toDataURL()};
-let danceIcons=[];const makeDanceIcons=()=>{if(!hero.dance)return;const h=makeHero();danceIcons=DANCES.map((d,i)=>{const o=new V.Group();h.dance(i,[.24,.48,.95,.24,.48,.24,.4,.24][i]+4/2.1*2);h.rotation.y=-Math.PI/2;o.add(h);return shootIcon(o,150,150,[0,42,190],[0,41,0],28)})};
+let danceIcons=[];const makeDanceIcons=()=>{if(!hero.dance)return;const h=makeHero();dressUp(h,save.hero);danceIcons=DANCES.map((d,i)=>{const o=new V.Group();h.dance(i,[.24,.48,.95,.24,.48,.24,.4,.24][i]+4/2.1*2);h.rotation.y=-Math.PI/2;o.add(h);return shootIcon(o,150,150,[0,42,190],[0,41,0],28)})};
 let powIcons={};const makePowIcons=()=>Object.fromEntries(POWERS.map(({id})=>{
- const g=new V.Group(),goo=mat(SLIME,.08,0,.25),man=(x,z,s)=>{const h=makeHero();h.hold(0);h.pose({});h.scale.setScalar(s);h.position.set(x,-34*s,z);h.rotation.y=-.75;g.add(h);return h},drip=(x,y,z,r,a=0)=>{const q=new V.Group();q.position.set(x,y,z);q.rotation.z=a;sph(q,goo,0,0,0,r);cone(q,goo,-r*1.15,0,0,r*.86,r*2).rotation.z=Math.PI/2;g.add(q)},beast=(k,x,y,r)=>{const f=makeFoe(k);if(f.bn){poseBeast(f,{k,x:0,y:0,r:KINDS[k].r,ph:.9,look:0,hit:0,ice:0,cool:9});f.rig.scale.setScalar(1.75*r/foeKit.D[bodyOf(k)].top)}else f.b.scale.setScalar(r);f.position.set(x,y,0);f.rotation.y=-.9;g.add(f);return f};
+ const g=new V.Group(),goo=mat(SLIME,.08,0,.25),man=(x,z,s)=>{const h=makeHero();dressUp(h,save.hero);h.hold(0,skinFor(0));h.pose({});h.scale.setScalar(s);h.position.set(x,-34*s,z);h.rotation.y=-.75;g.add(h);return h},drip=(x,y,z,r,a=0)=>{const q=new V.Group();q.position.set(x,y,z);q.rotation.z=a;sph(q,goo,0,0,0,r);cone(q,goo,-r*1.15,0,0,r*.86,r*2).rotation.z=Math.PI/2;g.add(q)},beast=(k,x,y,r)=>{const f=makeFoe(k);if(f.bn){poseBeast(f,{k,x:0,y:0,r:KINDS[k].r,ph:.9,look:0,hit:0,ice:0,cool:9});f.rig.scale.setScalar(1.75*r/foeKit.D[bodyOf(k)].top)}else f.b.scale.setScalar(r);f.position.set(x,y,0);f.rotation.y=-.9;g.add(f);return f};
  if(id==='clone'){man(18,-14,.95);man(-20,14,1)}
  if(id==='bolt'){const s=new V.Shape();[[8,46],[-26,-6],[-4,-6],[-14,-46],[28,12],[5,12],[24,46]].forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));const m=add(g,new V.ExtrudeGeometry(s,{depth:12,bevelSize:3,bevelThickness:3,bevelSegments:3}),mat('#ffe22e',.15,.1,.25));m.rotation.y=-.4}
  if(id==='shield'){man(0,0,.85);sph(g,mat('#8fe6ff',.03,0,.15,.38),0,2,0,43)}
@@ -1246,7 +1274,7 @@ function bpXP(n){const a=tier();save.bp.xp+=n;if(me)me.xp=(me.xp||0)+n;if(tier()
 function bpDid(k,n=1){const N=save.bp.n;N[k]=(N[k]||0)+n;CHAL.forEach((c,i)=>{if(c[0]===k&&N[k]>=c[2]&&!save.bp.done.includes(i)){save.bp.done.push(i);bpXP(c[3]);if(state==='play')say('אתגר הושלם: '+c[1],`קיבלת ${c[3]} XP לבאטל פאס`)}})}
 const rowOf=k=>k[0]==='f'?FREE:PAID,canTake=k=>{const n=+k.slice(1);return!!rowOf(k)[n]&&n<=tier()&&!save.bp.got.includes(k)&&(k[0]==='f'||save.bp.gold)},allTakes=()=>{const o=[];for(let i=1;i<=TIERS;i++)for(const r of'fp')if(canTake(r+i))o.push(r+i);return o};
 function take(k){if(!canTake(k))return;const[a,v]=rowOf(k)[+k.slice(1)];save.bp.got.push(k);if(a==='coin')save.coins+=v;else if(!owns(a,v))save[LISTS[a]].push(v)}
-const heroPics={};function heroPic(id){return heroPics[id]??=(()=>{const h=makeHero();if(!h.bones)return powIcons.clone;h.hold(0);h.pose({});dressUp(h,id);h.rotation.y=-Math.PI/2+.45;const o=new V.Group();o.add(h);const u=shootIcon(o,150,190,[0,48,168],[0,44,0],30);if(vw)size();return u})()}
+const heroPics={};function heroPic(id){return heroPics[id]??=(()=>{const h=makeHero();if(!h.bones)return powIcons.clone;dressUp(h,id);h.hold(0,id==='diver'?'deep':'base');h.pose({});h.rotation.y=-Math.PI/2+.45;const o=new V.Group();o.add(h);const u=shootIcon(o,150,190,[0,48,168],[0,44,0],30);if(vw)size();return u})()}
 const dots=c=>`<i class="dots">${[0,1,2,3].map(i=>`<u style="background:${c[i%c.length]}"></u>`).join('')}</i>`;
 const pic=([k,v])=>k==='coin'?`<span class="coin">${v}</span>`:k==='hero'?`<img src="${heroPic(v)}" alt="">`:k==='skin'?`<img src="${gunIcon(0,v)}" alt="">`:k==='goo'?`<i class="blob" style="--k:${GOOS.find(g=>g.id===v).c}"></i>`:k==='trail'?dots(TRAILS.find(q=>q.id===v).c):`<em>${v}</em>`;
 const nameOf=([k,v])=>k==='coin'?v+' מטבעות':k==='title'?'התואר "'+v+'"':(k==='hero'?OUTFITS:k==='skin'?SKINS:k==='goo'?GOOS:TRAILS).find(q=>q.id===v).name,KIND={coin:'מטבעות',hero:'סקין לדמות',skin:'סקין לנשק',goo:'צבע סליים',trail:'שובל ריצה',title:'תואר'};
@@ -1262,10 +1290,11 @@ function drawPass(scroll){
  $('pch').innerHTML='<h3>אתגרי העונה</h3>'+CHAL.map((c,i)=>{const d=b.done.includes(i),q=Math.min(c[2],b.n[c[0]]||0);return`<div class="${d?'ok':''}"><span>${c[1]}</span><b>${d?'הושלם':q+'/'+c[2]}</b><small><bdi dir="ltr">${c[3]} XP</bdi></small></div>`}).join('')}
 function drawLocker(){
  const card=(k,v,p,n,own,why)=>`<button class="lk" data-on="${k}|${v}" aria-pressed="${isOn(k,v)}" ${own?'':'disabled'}>${p}<span>${n}</span>${own?'':`<small>${why}</small>`}</button>`,where=(k,v)=>{for(const[row,l]of[[FREE,'חינם'],[PAID,'זהב']])for(const i in row)if(row[i][0]===k&&row[i][1]===v)return`דרגה ${i}, ${l}`;return''};
- $('locker').innerHTML='<h2>ארון</h2><h3>דמות</h3><div class="lg big">'+OUTFITS.map(o=>card('hero',o.id,`<img src="${heroPic(o.id)}" alt="">`,o.name,save.heroes.includes(o.id),where('hero',o.id))).join('')+'</div><h3>שובל ריצה</h3><div class="lg">'+TRAILS.map(o=>card('trail',o.id,dots(o.c),o.name,save.trails.includes(o.id),where('trail',o.id))).join('')+'</div><h3>תואר</h3><div class="lg">'+[FREE,PAID].flatMap(r=>Object.values(r)).filter(r=>r[0]==='title').map(r=>card('title',r[1],'',r[1],save.titles.includes(r[1]),where(...r))).join('')+'</div>'}
+ $('locker').innerHTML='<h2>ארון</h2><h3>דמות</h3><div class="lg big">'+OUTFITS.map(o=>card('hero',o.id,`<img src="${heroPic(o.id)}" alt="">`,o.name,save.heroes.includes(o.id),where('hero',o.id))).join('')+'</div>'+(diverKit?`<h3>צבע הזוהר של הצוללן והרובים</h3><div id="glows">${GLOWS.map(([k,n,c])=>`<button data-glow="${k}" class="${c?'':'rain'}" style="--k:${c}" title="${n}" aria-label="${n}" aria-pressed="${save.glow===k}"></button>`).join('')}</div>`:'')+'<h3>שובל ריצה</h3><div class="lg">'+TRAILS.map(o=>card('trail',o.id,dots(o.c),o.name,save.trails.includes(o.id),where('trail',o.id))).join('')+'</div><h3>תואר</h3><div class="lg">'+[FREE,PAID].flatMap(r=>Object.values(r)).filter(r=>r[0]==='title').map(r=>card('title',r[1],'',r[1],save.titles.includes(r[1]),where(...r))).join('')+'</div>'}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||state!=='lobby')return;const d=b.dataset;
  if(d.p){sel=d.p;gooTry=null;drawPass();snd('hit')}
  if(d.on){const i=d.on.indexOf('|');putOn(d.on.slice(0,i),d.on.slice(i+1));drawLobby()}
+ if(d.glow){save.glow=d.glow;setGlow();for(const k in iconCache)if(k.endsWith('deep'))delete iconCache[k];delete heroPics.diver;store();snd('get');const y=$('locker').scrollTop;drawLobby();$('locker').scrollTop=y}
  if(b.id==='ptake'){take(sel);store();snd('win');drawLobby()}
  if(b.id==='pall'){for(const k of allTakes())take(k);store();snd('win');drawLobby()}
  if(b.id==='pgold'&&!save.bp.gold&&save.coins>=GOLD){save.coins-=GOLD;save.bp.gold=true;store();snd('win');drawLobby()}
@@ -1337,7 +1366,7 @@ let prev=0,slow=0,frames=0;function loop(n){requestAnimationFrame(loop);const re
 // weak graphics card: step down the resolution, then the shadows. The speed of the game never changes
 const GEARS=[[1,1],[.85,1],[.72,1],[.72,0],[.6,0],[.5,0]];let gear=0;function setGear(n){gear=Math.min(n,GEARS.length-1);quality=GEARS[gear][0];sun.castShadow=S.shadow&&!!GEARS[gear][1];size()}
 function boot(d){
- if(d&&d.coins!=null)Object.assign(save,d);readS();if(SOFT)gear=4;applyS();save.bp={xp:0,gold:false,got:[],n:{},done:[],...save.bp};for(const k of['heroes','trails','titles'])save[k]??=[];save.next=clamp(save.next||save.max,1,save.max);size();drawMute();wep=save.equip.includes(save.w)?save.w:save.equip[0];Promise.race([Promise.all(heroImgs),new Promise(r=>setTimeout(r,6000))]).then(()=>{powIcons=makePowIcons();makeDanceIcons();dressAll();size();show();requestAnimationFrame(loop)})}
+ if(d&&d.coins!=null)Object.assign(save,d);readS();if(SOFT)gear=4;applyS();if(window.DIVER){if(!save.skins.includes('deep'))save.skins.unshift('deep');if(!save.heroes||!save.heroes.includes('diver')){save.heroes=['diver',...save.heroes||['base']];save.hero='diver';for(const i in save.skin)if(save.skin[i]==='base')delete save.skin[i]}}else if(save.hero==='diver')save.hero='base';setGlow();save.bp={xp:0,gold:false,got:[],n:{},done:[],...save.bp};for(const k of['heroes','trails','titles'])save[k]??=[];save.next=clamp(save.next||save.max,1,save.max);size();drawMute();wep=save.equip.includes(save.w)?save.w:save.equip[0];Promise.race([Promise.all(heroImgs),new Promise(r=>setTimeout(r,6000))]).then(()=>{powIcons=makePowIcons();makeDanceIcons();dressAll();size();show();requestAnimationFrame(loop)})}
 window.claude?.hot?.snapshot?.(()=>save);
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
 /*TEST*/
